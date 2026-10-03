@@ -1,0 +1,1058 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>10秒ゲーム作成プラットフォーム コアデータ構造 仕様説明書</title>
+  <style>
+    :root {
+      --navy-darkest: #01104b;  /* 最も濃い紺：見出し帯、チップ、主要ストローク */
+      --navy-dark:    #112274;  /* 濃紺：タイトル背景、塗りつぶし文字ボックス */
+      --blue-vivid:   #011eb6;  /* 鮮やか青：強調チップ、番号、矢印 */
+      --blue-sky:     #2692dd;  /* 水色：サブ強調、図解差し色 */
+      --gold:         #d4b400;  /* マスタード：アクセント */
+      --ink:          #000000;  /* 見出し文字 */
+      --ink-body:     #212121;  /* 本文 */
+      --gray-line:    #caccd8;  /* カード枠線・区切り線 */
+      --gray-band:    #f4f4f4;  /* 例示バンド・薄い背景面 */
+      --paper:        #ffffff;  /* スライド内カード面 */
+      --bg:           #e8eaf2;  /* スライド外周のごく薄い青グレー */
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+      background: #111422;
+      color: var(--ink-body);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      overflow: hidden;
+    }
+
+    /* プレゼンテーションコンテナ (16:9比率固定) */
+    .deck-container {
+      position: relative;
+      width: 1280px;
+      height: 720px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+      border-radius: 8px;
+      overflow: hidden;
+      background: var(--bg);
+    }
+
+    .slide {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 1280px;
+      height: 720px;
+      background: var(--bg);
+      padding: 34px 56px;
+      display: none;
+      opacity: 0;
+      transition: opacity 0.25s ease-in-out;
+    }
+
+    .slide.active {
+      display: block;
+      opacity: 1;
+    }
+
+    .slide-inner {
+      background: var(--paper);
+      height: 100%;
+      padding: 36px 48px;
+      border-radius: 6px;
+      box-shadow: 0 4px 16px rgba(0, 16, 75, 0.06);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    /* ヘッダー共通パーツ */
+    .slide-header {
+      margin-bottom: 24px;
+      text-align: center;
+    }
+
+    .slide-title {
+      font-size: 32px;
+      font-weight: 800;
+      color: var(--navy-darkest);
+      line-height: 1.3;
+      letter-spacing: -0.5px;
+    }
+
+    .slide-title::after {
+      content: "";
+      display: block;
+      width: 36%;
+      height: 2px;
+      background: var(--navy-darkest);
+      margin: 10px auto 0;
+    }
+
+    .slide-lead {
+      font-size: 16px;
+      font-weight: 500;
+      color: #4a4d5e;
+      margin-top: 10px;
+      line-height: 1.5;
+    }
+
+    .content-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    /* スライド1: タイトルスライド専用 */
+    .slide-title-bg {
+      background: var(--navy-dark);
+      padding: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .title-deco-tl {
+      position: absolute;
+      top: -60px;
+      left: -60px;
+      width: 240px;
+      height: 240px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 50%;
+    }
+
+    .title-deco-br {
+      position: absolute;
+      bottom: -80px;
+      right: -80px;
+      width: 320px;
+      height: 320px;
+      background: rgba(1, 30, 182, 0.25);
+      clip-path: polygon(100% 0, 0 100%, 100% 100%);
+    }
+
+    .title-card {
+      width: 84%;
+      background: var(--paper);
+      padding: 56px 64px;
+      border-radius: 8px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.3);
+      text-align: center;
+      position: relative;
+      z-index: 10;
+    }
+
+    .title-chip {
+      display: inline-block;
+      background: var(--navy-darkest);
+      color: #ffffff;
+      padding: 8px 24px;
+      font-weight: 800;
+      font-size: 15px;
+      letter-spacing: 1px;
+      border-radius: 999px;
+      margin-bottom: 20px;
+    }
+
+    .main-title {
+      font-size: 42px;
+      font-weight: 900;
+      color: var(--navy-darkest);
+      line-height: 1.35;
+      margin-bottom: 16px;
+    }
+
+    .main-title-divider {
+      width: 140px;
+      height: 3px;
+      background: var(--blue-vivid);
+      margin: 0 auto 20px;
+    }
+
+    .sub-title {
+      font-size: 20px;
+      font-weight: 500;
+      color: #333952;
+      line-height: 1.6;
+    }
+
+    .title-footer {
+      margin-top: 36px;
+      font-size: 14px;
+      color: #6a6f85;
+      display: flex;
+      justify-content: center;
+      gap: 32px;
+    }
+
+    /* 共通コンポーネント: カード */
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+      height: 100%;
+      align-items: stretch;
+    }
+
+    .card {
+      border: 1.5px solid var(--gray-line);
+      background: #ffffff;
+      border-radius: 6px;
+      padding: 24px 20px;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    .card-header-band {
+      background: var(--navy-darkest);
+      color: #ffffff;
+      padding: 8px 12px;
+      font-size: 16px;
+      font-weight: 700;
+      text-align: center;
+      border-radius: 4px;
+      margin-bottom: 16px;
+    }
+
+    .card-icon {
+      width: 48px;
+      height: 48px;
+      margin: 0 auto 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .card-icon svg {
+      width: 42px;
+      height: 42px;
+      stroke: var(--navy-darkest);
+      fill: none;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .card-title {
+      font-size: 19px;
+      font-weight: 800;
+      color: var(--navy-darkest);
+      text-align: center;
+      margin-bottom: 12px;
+    }
+
+    .card-body {
+      font-size: 14px;
+      color: var(--ink-body);
+      line-height: 1.65;
+      flex: 1;
+    }
+
+    .card-body ul {
+      list-style: none;
+      padding: 0;
+    }
+
+    .card-body li {
+      position: relative;
+      padding-left: 18px;
+      margin-bottom: 8px;
+    }
+
+    .card-body li::before {
+      content: "・";
+      position: absolute;
+      left: 0;
+      color: var(--blue-vivid);
+      font-weight: bold;
+    }
+
+    .card-pill {
+      align-self: center;
+      background: var(--navy-darkest);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 4px 16px;
+      border-radius: 999px;
+      margin-top: 12px;
+    }
+
+    /* スライド3: エンティティ関係図 */
+    .er-diagram-container {
+      display: grid;
+      grid-template-columns: 280px 60px 1fr;
+      gap: 12px;
+      height: 100%;
+      align-items: center;
+    }
+
+    .er-root-box {
+      border: 2px solid var(--navy-darkest);
+      background: #f7f9ff;
+      border-radius: 8px;
+      padding: 20px;
+      text-align: center;
+    }
+
+    .er-root-title {
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--navy-darkest);
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .er-root-desc {
+      font-size: 13px;
+      line-height: 1.6;
+      color: #333;
+    }
+
+    .er-connector {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      height: 100%;
+    }
+
+    .er-connector svg {
+      width: 44px;
+      height: 280px;
+    }
+
+    .er-sub-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+    }
+
+    .er-sub-card {
+      border: 1px solid var(--gray-line);
+      border-radius: 6px;
+      padding: 12px 16px;
+      background: #ffffff;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.03);
+    }
+
+    .er-sub-card-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--blue-vivid);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+
+    .er-sub-badge {
+      font-size: 11px;
+      background: var(--navy-darkest);
+      color: #fff;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-weight: normal;
+    }
+
+    .er-sub-items {
+      font-size: 12px;
+      color: #444;
+      line-height: 1.5;
+    }
+
+    /* スライド4: イベント駆動モデル詳解 (ライフサイクルフロー) */
+    .flow-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 100%;
+      gap: 12px;
+    }
+
+    .flow-step-card {
+      flex: 1;
+      border: 1.5px solid var(--gray-line);
+      background: #ffffff;
+      border-radius: 6px;
+      padding: 20px 16px;
+      display: flex;
+      flex-direction: column;
+      height: 340px;
+    }
+
+    .flow-num {
+      font-size: 32px;
+      font-weight: 900;
+      color: var(--blue-vivid);
+      line-height: 1;
+      margin-bottom: 4px;
+    }
+
+    .flow-step-title {
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--navy-darkest);
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1.5px solid var(--gray-line);
+    }
+
+    .flow-step-body {
+      font-size: 13px;
+      color: var(--ink-body);
+      line-height: 1.6;
+      flex: 1;
+    }
+
+    .flow-arrow {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--blue-vivid);
+    }
+
+    .flow-arrow svg {
+      width: 28px;
+      height: 28px;
+      stroke: var(--blue-vivid);
+      fill: none;
+      stroke-width: 2.5;
+    }
+
+    /* スライド5: 組み込み・拡張ガイド (2x2 グリッド) */
+    .grid-2x2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      grid-template-rows: repeat(2, 1fr);
+      gap: 18px;
+      height: 100%;
+    }
+
+    .grid-card {
+      border: 1.5px solid var(--gray-line);
+      background: #ffffff;
+      border-radius: 6px;
+      padding: 18px 20px;
+      display: flex;
+      gap: 16px;
+      align-items: flex-start;
+    }
+
+    .grid-card-icon {
+      flex-shrink: 0;
+      width: 44px;
+      height: 44px;
+      background: #f0f3ff;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .grid-card-icon svg {
+      width: 26px;
+      height: 26px;
+      stroke: var(--navy-darkest);
+      fill: none;
+      stroke-width: 2;
+    }
+
+    .grid-card-content {
+      flex: 1;
+    }
+
+    .grid-card-title {
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--navy-darkest);
+      margin-bottom: 6px;
+    }
+
+    .grid-card-text {
+      font-size: 13px;
+      color: var(--ink-body);
+      line-height: 1.6;
+    }
+
+    .code-pill {
+      font-family: Consolas, monospace;
+      background: #ebedf2;
+      padding: 1px 6px;
+      border-radius: 3px;
+      font-size: 12px;
+      color: var(--navy-darkest);
+    }
+
+    /* スライド6: 総括・まとめ */
+    .summary-formula-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+      gap: 32px;
+    }
+
+    .formula-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+    }
+
+    .formula-chip {
+      background: var(--navy-darkest);
+      color: #ffffff;
+      padding: 16px 28px;
+      border-radius: 8px;
+      text-align: center;
+      box-shadow: 0 4px 12px rgba(1, 16, 75, 0.15);
+    }
+
+    .formula-chip-title {
+      font-size: 20px;
+      font-weight: 800;
+      margin-bottom: 4px;
+    }
+
+    .formula-chip-sub {
+      font-size: 13px;
+      opacity: 0.85;
+    }
+
+    .formula-op {
+      font-size: 32px;
+      font-weight: 900;
+      color: #9aa0b5;
+    }
+
+    .formula-result {
+      background: var(--blue-vivid);
+      color: #ffffff;
+      padding: 18px 36px;
+      border-radius: 8px;
+      text-align: center;
+      box-shadow: 0 6px 16px rgba(1, 30, 182, 0.25);
+    }
+
+    .example-band {
+      background: var(--gray-band);
+      border-radius: 6px;
+      padding: 16px 28px;
+      width: 90%;
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .example-tag {
+      background: var(--gold);
+      color: #000;
+      font-size: 12px;
+      font-weight: 900;
+      padding: 4px 12px;
+      border-radius: 4px;
+      white-space: nowrap;
+    }
+
+    .example-body {
+      font-size: 14px;
+      color: #333;
+      line-height: 1.6;
+    }
+
+    /* コントロールバー */
+    .controls {
+      position: absolute;
+      bottom: 12px;
+      left: 0;
+      right: 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0 24px;
+      z-index: 100;
+    }
+
+    .page-indicator {
+      font-size: 13px;
+      font-weight: 700;
+      color: #7b8099;
+    }
+
+    .btn-group {
+      display: flex;
+      gap: 8px;
+    }
+
+    .btn-ctrl {
+      background: rgba(255, 255, 255, 0.8);
+      border: 1px solid var(--gray-line);
+      color: var(--navy-darkest);
+      padding: 6px 16px;
+      border-radius: 4px;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .btn-ctrl:hover {
+      background: var(--navy-darkest);
+      color: #ffffff;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="deck-container">
+    <!-- SLIDE 1: タイトルスライド -->
+    <div class="slide slide-title-bg active" id="slide-1">
+      <div class="title-deco-tl"></div>
+      <div class="title-deco-br"></div>
+      <div class="title-card">
+        <div class="title-chip">CORE DATA SCHEMA SPECIFICATION</div>
+        <h1 class="main-title">10秒ゲーム作成プラットフォーム<br>コアデータ構造（JSONスキーマ）仕様書</h1>
+        <div class="main-title-divider"></div>
+        <p class="sub-title">DS『メイドイン俺』に着想を得たWeb完結型マイクロゲームの共通言語</p>
+        <div class="title-footer">
+          <span>Version: 1.0.0</span>
+          <span>Engine: TypeScript + Zod</span>
+          <span>Compression: LZ-String (~3KB)</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- SLIDE 2: 設計思想と全体構造 (What & Why) -->
+    <div class="slide" id="slide-2">
+      <div class="slide-inner">
+        <div class="slide-header">
+          <h2 class="slide-title">「単一JSON至上主義」がURL共有とUI可逆性を同時に成立させる</h2>
+          <p class="slide-lead">外部アセットへの依存を完全排除し、ゲームの全要素を型安全な自己完結JSONに凝縮することで極限のポータビリティを実現します</p>
+        </div>
+        <div class="content-area">
+          <div class="card-grid">
+            <div class="card">
+              <div class="card-header-band">完全自己完結性</div>
+              <div class="card-icon">
+                <svg viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>
+              </div>
+              <h3 class="card-title">ゼロ外部アセット</h3>
+              <div class="card-body">
+                <ul>
+                  <li>画像・音声を外部URLに一切依存しない</li>
+                  <li>32×32ドット絵、sfxr波形SE、3chファミコン風BGMをすべてJSON内に内包</li>
+                  <li>保存サーバー障害によるリンク切れリスクをゼロ化</li>
+                </ul>
+              </div>
+              <div class="card-pill">データ永続化</div>
+            </div>
+
+            <div class="card">
+              <div class="card-header-band">超軽量URL共有</div>
+              <div class="card-icon">
+                <svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>
+              </div>
+              <h3 class="card-title">圧縮後 2〜3 KB</h3>
+              <div class="card-body">
+                <ul>
+                  <li>LZ-StringによるURLセーフな高速圧縮</li>
+                  <li>非圧縮約6KB ➔ 圧縮後約2.6〜3.2KBでSNSやURLハッシュに直結</li>
+                  <li>クリック一発でブラウザ上で即座にゲームが起動</li>
+                </ul>
+              </div>
+              <div class="card-pill">SNS爆速拡散</div>
+            </div>
+
+            <div class="card">
+              <div class="card-header-band">UI非依存・可逆性</div>
+              <div class="card-icon">
+                <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+              </div>
+              <h3 class="card-title">リスト ⇄ ノード両対応</h3>
+              <div class="card-body">
+                <ul>
+                  <li>ノード座標等は <span class="code-pill">editorMetadata</span> に完全分離</li>
+                  <li>簡易な選択式リストUIと直感的なReact FlowノードUIを破綻なく相互切替</li>
+                  <li>エンジン実行ロジックは常にクリーンな純粋定義のみを参照</li>
+                </ul>
+              </div>
+              <div class="card-pill">クリエイター自由度</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SLIDE 3: エンティティ関係図 (How: データ構造) -->
+    <div class="slide" id="slide-3">
+      <div class="slide-inner">
+        <div class="slide-header">
+          <h2 class="slide-title">全要素が疎結合に結びつき、Zodが厳密な参照整合性を保証する</h2>
+          <p class="slide-lead">スプライトやSEはIDで一元管理され、オブジェクトやアクションからの不正参照は保存時に即座にトラップされます</p>
+        </div>
+        <div class="content-area">
+          <div class="er-diagram-container">
+            <!-- ルート -->
+            <div class="er-root-box">
+              <div class="er-root-title">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>
+                GameDefinition
+              </div>
+              <p class="er-root-desc">
+                10秒ミニゲームのルートオブジェクト。<br>
+                Zodカスタムリファインメントにより、存在しないIDへの参照をエラーとして遮断。
+              </p>
+            </div>
+
+            <!-- コネクタSVG -->
+            <div class="er-connector">
+              <svg viewBox="0 0 44 280">
+                <path d="M 0 140 C 25 140, 15 25, 44 25" stroke="#011eb6" stroke-width="2" fill="none" />
+                <path d="M 0 140 C 25 140, 15 80, 44 80" stroke="#011eb6" stroke-width="2" fill="none" />
+                <path d="M 0 140 C 25 140, 15 135, 44 135" stroke="#011eb6" stroke-width="2" fill="none" />
+                <path d="M 0 140 C 25 140, 15 195, 44 195" stroke="#011eb6" stroke-width="2" fill="none" />
+                <path d="M 0 140 C 25 140, 15 255, 44 255" stroke="#011eb6" stroke-width="2" fill="none" />
+              </svg>
+            </div>
+
+            <!-- サブエンティティ群 -->
+            <div class="er-sub-grid">
+              <div class="er-sub-card">
+                <div class="er-sub-card-title">
+                  <span>metadata</span>
+                  <span class="er-sub-badge">10秒基本情報</span>
+                </div>
+                <div class="er-sub-items">
+                  タイトル(30字), 作者名, 制限時間(10s), 背景HEX(#RRGGBB), 480x270基準解像度
+                </div>
+              </div>
+
+              <div class="er-sub-card">
+                <div class="er-sub-card-title">
+                  <span>assets</span>
+                  <span class="er-sub-badge">描画・音響</span>
+                </div>
+                <div class="er-sub-items">
+                  sprites(32x32/1024HEX/最大4F), soundEffects(sfxr波形合成), bgm(3トラック8小節)
+                </div>
+              </div>
+
+              <div class="er-sub-card">
+                <div class="er-sub-card-title">
+                  <span>counters</span>
+                  <span class="er-sub-badge">動的状態</span>
+                </div>
+                <div class="er-sub-items">
+                  動的追加(最大16個), id, 表示ラベル, 初期値(0〜99), min/max, HUD表示フラグ
+                </div>
+              </div>
+
+              <div class="er-sub-card">
+                <div class="er-sub-card-title">
+                  <span>objects</span>
+                  <span class="er-sub-badge">エンティティ</span>
+                </div>
+                <div class="er-sub-items">
+                  id, 初期座標(x:0〜480, y:0〜270), サイズ, spriteId(参照整合性), AABBコライダー
+                </div>
+              </div>
+
+              <div class="er-sub-card">
+                <div class="er-sub-card-title">
+                  <span>events</span>
+                  <span class="er-sub-badge">動的ロジック</span>
+                </div>
+                <div class="er-sub-items">
+                  trigger(クリック/衝突/タイマー), conditions(条件式), actions(移動/アニメ/クリア)
+                </div>
+              </div>
+
+              <div class="er-sub-card">
+                <div class="er-sub-card-title">
+                  <span>rules & editor</span>
+                  <span class="er-sub-badge">終了判定・UI</span>
+                </div>
+                <div class="er-sub-items">
+                  指示文(20字), timeUpRule(耐えきり/カウンタ判定), editorMetadata(ノード座標)
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SLIDE 4: イベント駆動モデル詳解 -->
+    <div class="slide" id="slide-4">
+      <div class="slide-inner">
+        <div class="slide-header">
+          <h2 class="slide-title">「トリガー ➔ 条件判定 ➔ アクション実行 ➔ 勝敗判定」の単方向フロー</h2>
+          <p class="slide-lead">入力イベントや毎フレームの衝突判定がパイプラインを駆動し、10秒タイマーの勝敗判定へと直結します</p>
+        </div>
+        <div class="content-area">
+          <div class="flow-row">
+            <div class="flow-step-card">
+              <div class="flow-num">01</div>
+              <h3 class="flow-step-title">Trigger 発火</h3>
+              <div class="flow-step-body">
+                ユーザー操作やゲーム内物理を検知:
+                <ul style="margin-top: 8px; padding-left: 14px;">
+                  <li>MOUSE_DOWN (クリック)</li>
+                  <li>DRAGGING (ドラッグ追従)</li>
+                  <li>DROP (他物体への投下)</li>
+                  <li>COLLISION (AABB矩形衝突)</li>
+                  <li>COUNTER_REACHED (目標値)</li>
+                  <li>TICK (毎フレーム更新)</li>
+                </ul>
+              </div>
+            </div>
+
+            <div class="flow-arrow">
+              <svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"></polyline></svg>
+            </div>
+
+            <div class="flow-step-card">
+              <div class="flow-num">02</div>
+              <h3 class="flow-step-title">Condition 判定</h3>
+              <div class="flow-step-body">
+                AND評価される追加ガード条件:
+                <ul style="margin-top: 8px; padding-left: 14px;">
+                  <li>COUNTER_CHECK (カウンタ値の比較 ==, &gt;=, &lt;=)</li>
+                  <li>OBJECT_STATE (可視・不可視)</li>
+                  <li>OBJECT_POSITION (特定座標範囲)</li>
+                </ul>
+                <div style="margin-top: 12px; font-size: 11px; color: #666; background: #f5f5f5; padding: 6px; border-radius: 4px;">
+                  ※条件を満たさない場合は以降のアクションをスキップ
+                </div>
+              </div>
+            </div>
+
+            <div class="flow-arrow">
+              <svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"></polyline></svg>
+            </div>
+
+            <div class="flow-step-card">
+              <div class="flow-num">03</div>
+              <h3 class="flow-step-title">Action 実行</h3>
+              <div class="flow-step-body">
+                オブジェクト・ゲーム状態を変更:
+                <ul style="margin-top: 8px; padding-left: 14px;">
+                  <li>MOVE (直線 / 追従 / 徘徊)</li>
+                  <li>SET_VISIBILITY (表示/非表示)</li>
+                  <li>CHANGE_ANIMATION (コマ送り)</li>
+                  <li>PLAY_SE (波形合成音再生)</li>
+                  <li>MODIFY_COUNTER (+1, -1, 代入)</li>
+                </ul>
+              </div>
+            </div>
+
+            <div class="flow-arrow">
+              <svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"></polyline></svg>
+            </div>
+
+            <div class="flow-step-card">
+              <div class="flow-num">04</div>
+              <h3 class="flow-step-title">Evaluation 終了</h3>
+              <div class="flow-step-body">
+                ゲームクリア / 失敗の確定:
+                <ul style="margin-top: 8px; padding-left: 14px;">
+                  <li>GAME_CLEAR (即時クリア)</li>
+                  <li>GAME_FAIL (即時ミス判定)</li>
+                  <li>TIMEOUT_CLEAR (10s耐えきり)</li>
+                  <li>COUNTER_CHECK (時間切れ時判定)</li>
+                </ul>
+                <div style="margin-top: 10px; font-size: 11px; color: #fff; background: var(--navy-darkest); padding: 4px 8px; border-radius: 4px; text-align: center;">
+                  次ゲームへ即時トランジション
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SLIDE 5: 組み込み・拡張ガイド -->
+    <div class="slide" id="slide-5">
+      <div class="slide-inner">
+        <div class="slide-header">
+          <h2 class="slide-title">Zodによる検証とLZ-String圧縮でエディタとランタイムを爆速連携</h2>
+          <p class="slide-lead">スキーマインポートからバリデーション、URLパラメータ生成、ランタイム復元までわずか数行で完結します</p>
+        </div>
+        <div class="content-area">
+          <div class="grid-2x2">
+            <div class="grid-card">
+              <div class="grid-card-icon">
+                <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+              </div>
+              <div class="grid-card-content">
+                <h3 class="grid-card-title">1. 型安全パース & 保存前検証</h3>
+                <p class="grid-card-text">
+                  <span class="code-pill">GameDefinitionSchema.parse(data)</span> を呼び出すだけで、型エラー・境界値・参照整合性を一括検証。
+                </p>
+              </div>
+            </div>
+
+            <div class="grid-card">
+              <div class="grid-card-icon">
+                <svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg>
+              </div>
+              <div class="grid-card-content">
+                <h3 class="grid-card-title">2. URL埋め込み圧縮 (約3KB)</h3>
+                <p class="grid-card-text">
+                  <span class="code-pill">compressGameToUrlSafe(game)</span> でURLクエリやハッシュに直接格納。サーバー不要でSNS共有可能。
+                </p>
+              </div>
+            </div>
+
+            <div class="grid-card">
+              <div class="grid-card-icon">
+                <svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+              </div>
+              <div class="grid-card-content">
+                <h3 class="grid-card-title">3. ランタイムでの即時デコード</h3>
+                <p class="grid-card-text">
+                  <span class="code-pill">decompressGameFromUrlSafe(hash)</span> によりURLから即復元。10秒ゲームのループ再生へ直結。
+                </p>
+              </div>
+            </div>
+
+            <div class="grid-card">
+              <div class="grid-card-icon">
+                <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="9" y1="3" x2="9" y2="21"></line></svg>
+              </div>
+              <div class="grid-card-content">
+                <h3 class="grid-card-title">4. ノードUI拡張 (React Flow等)</h3>
+                <p class="grid-card-text">
+                  エディタ独自のキャンバス座標は <span class="code-pill">editor.nodePositions</span> に格納。ロジックを汚さずGUI編集を永続化。
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SLIDE 6: 総括・仕様まとめ -->
+    <div class="slide" id="slide-6">
+      <div class="slide-inner">
+        <div class="slide-header">
+          <h2 class="slide-title">型安全性 × 超軽量圧縮 × UI可逆性が次世代マイクロゲーム体験を創る</h2>
+          <p class="slide-lead">3種の代表的サンプル（連打・ドラッグ・回避）で全要件をクリア。エディタ・エンジン実装への準備が完了しました</p>
+        </div>
+        <div class="content-area">
+          <div class="summary-formula-container">
+            <div class="formula-row">
+              <div class="formula-chip">
+                <div class="formula-chip-title">完全自己完結型</div>
+                <div class="formula-chip-sub">TypeScript + Zod</div>
+              </div>
+              <div class="formula-op">×</div>
+              <div class="formula-chip">
+                <div class="formula-chip-title">平均 2.8 KB 圧縮</div>
+                <div class="formula-chip-sub">LZ-String URLセーフ</div>
+              </div>
+              <div class="formula-op">×</div>
+              <div class="formula-chip">
+                <div class="formula-chip-title">リスト / ノード両立</div>
+                <div class="formula-chip-sub">エディタメタデータ分離</div>
+              </div>
+              <div class="formula-op">=</div>
+              <div class="formula-result">
+                <div class="formula-chip-title" style="font-size: 22px;">Web即時共有プラットフォーム</div>
+                <div class="formula-chip-sub">10秒マイクロゲームエンジン</div>
+              </div>
+            </div>
+
+            <div class="example-band">
+              <div class="example-tag">検証実績</div>
+              <div class="example-body">
+                連打（スイカ割り 2.6KB / 57.6%圧縮）、ドラッグ＆ドロップ（分別 2.6KB / 48.8%圧縮）、回避（メテオ 3.2KB / 47.2%圧縮）の全単体テスト26件を完全パス。型エラー0件を実証済み。
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- コントロールバー -->
+    <div class="controls">
+      <div class="page-indicator" id="page-num">Slide 1 / 6</div>
+      <div class="btn-group">
+        <button class="btn-ctrl" id="prev-btn">◀ PREV</button>
+        <button class="btn-ctrl" id="next-btn">NEXT ▶</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let currentSlide = 1;
+    const totalSlides = 6;
+
+    function showSlide(index) {
+      if (index < 1) index = 1;
+      if (index > totalSlides) index = totalSlides;
+      currentSlide = index;
+
+      for (let i = 1; i <= totalSlides; i++) {
+        const slide = document.getElementById('slide-' + i);
+        if (slide) {
+          if (i === currentSlide) {
+            slide.classList.add('active');
+          } else {
+            slide.classList.remove('active');
+          }
+        }
+      }
+
+      const pageNum = document.getElementById('page-num');
+      if (pageNum) {
+        pageNum.textContent = `Slide ${currentSlide} / ${totalSlides}`;
+      }
+    }
+
+    document.getElementById('prev-btn').addEventListener('click', () => {
+      showSlide(currentSlide - 1);
+    });
+
+    document.getElementById('next-btn').addEventListener('click', () => {
+      showSlide(currentSlide + 1);
+    });
+
+    // キーボード操作対応 (左右キー、Space、Backspace)
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') {
+        e.preventDefault();
+        showSlide(currentSlide + 1);
+      } else if (e.key === 'ArrowLeft' || e.key === 'Backspace' || e.key === 'PageUp') {
+        e.preventDefault();
+        showSlide(currentSlide - 1);
+      } else if (e.key === 'Home') {
+        e.preventDefault();
+        showSlide(1);
+      } else if (e.key === 'End') {
+        e.preventDefault();
+        showSlide(totalSlides);
+      }
+    });
+  </script>
+</body>
+</html>

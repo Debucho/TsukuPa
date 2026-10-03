@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>10秒ゲーム最小実行エンジン（ランタイム）仕様・操作マニュアル</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;800;900&family=JetBrains+Mono:wght@700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --navy-darkest: #01104b;
+      --navy-dark:    #112274;
+      --blue-vivid:   #011eb6;
+      --blue-sky:     #2692dd;
+      --gold:         #d4b400;
+      --ink:          #000000;
+      --ink-body:     #212121;
+      --gray-line:    #caccd8;
+      --gray-band:    #f4f4f4;
+      --paper:        #ffffff;
+      --bg:           #e8eaf2;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: #0d1117;
+      font-family: "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 20px;
+      color: var(--ink-body);
+      overflow-x: hidden;
+    }
+
+    /* スライドコンテナ */
+    #deck-viewport {
+      width: 1280px;
+      height: 720px;
+      position: relative;
+      background: var(--bg);
+      box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.7);
+      border-radius: 12px;
+      overflow: hidden;
+      transform-origin: center center;
+    }
+
+    .slide {
+      width: 100%;
+      height: 100%;
+      padding: 30px 48px;
+      display: none;
+      position: absolute;
+      top: 0;
+      left: 0;
+    }
+
+    .slide.active {
+      display: block;
+    }
+
+    .slide-inner {
+      background: var(--paper);
+      height: 100%;
+      border-radius: 8px;
+      padding: 32px 48px;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 4px 16px rgba(1, 16, 75, 0.06);
+      position: relative;
+    }
+
+    /* タイトルスライド専用 */
+    .slide-title-bg {
+      background: var(--navy-dark);
+      padding: 0;
+      position: relative;
+      overflow: hidden;
+    }
+    .slide-title-bg .title-card {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 86%;
+      background: var(--paper);
+      border-radius: 12px;
+      padding: 48px 56px;
+      text-align: center;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+      z-index: 2;
+    }
+    .title-deco-1 {
+      position: absolute;
+      top: -60px;
+      left: -60px;
+      width: 280px;
+      height: 280px;
+      background: rgba(255, 255, 255, 0.08);
+      clip-path: polygon(0 0, 100% 0, 0 100%);
+    }
+    .title-deco-2 {
+      position: absolute;
+      bottom: -60px;
+      right: -60px;
+      width: 320px;
+      height: 320px;
+      background: rgba(1, 30, 182, 0.25);
+      clip-path: polygon(100% 0, 100% 100%, 0 100%);
+    }
+
+    /* ヘッダー共通 */
+    .slide-title {
+      text-align: center;
+      font-size: 32px;
+      font-weight: 900;
+      color: var(--navy-darkest);
+      line-height: 1.3;
+    }
+    .slide-title::after {
+      content: "";
+      display: block;
+      width: 35%;
+      height: 3px;
+      background: var(--navy-darkest);
+      margin: 10px auto 0;
+    }
+    .slide-lead {
+      text-align: center;
+      font-size: 16px;
+      font-weight: 500;
+      color: var(--navy-dark);
+      margin-top: 10px;
+      margin-bottom: 24px;
+    }
+
+    .slide-content {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    /* フローカード */
+    .flow-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      width: 100%;
+    }
+    .flow-card {
+      flex: 1;
+      background: var(--paper);
+      border: 1.5px solid var(--gray-line);
+      border-radius: 10px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      position: relative;
+    }
+    .flow-icon {
+      width: 56px;
+      height: 56px;
+      stroke: var(--navy-darkest);
+      fill: none;
+      stroke-width: 1.8;
+      margin-bottom: 12px;
+    }
+    .flow-label {
+      background: var(--navy-darkest);
+      color: #fff;
+      font-weight: 800;
+      font-size: 14px;
+      border-radius: 999px;
+      padding: 4px 18px;
+      margin-bottom: 10px;
+    }
+    .flow-text {
+      font-size: 13px;
+      line-height: 1.6;
+      color: var(--ink-body);
+    }
+    .flow-arrow {
+      color: var(--blue-vivid);
+      font-size: 26px;
+      font-weight: 900;
+      flex-shrink: 0;
+    }
+
+    /* 2x2グリッド */
+    .grid-2x2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      width: 100%;
+    }
+    .grid-card {
+      border: 1.5px solid var(--gray-line);
+      border-radius: 10px;
+      padding: 16px 20px;
+      display: flex;
+      gap: 16px;
+      align-items: flex-start;
+      background: #fff;
+    }
+    .grid-card-icon {
+      width: 44px;
+      height: 44px;
+      flex-shrink: 0;
+      stroke: var(--navy-darkest);
+      fill: none;
+      stroke-width: 1.8;
+    }
+    .grid-card-body h4 {
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--navy-darkest);
+      margin-bottom: 4px;
+    }
+    .grid-card-body p {
+      font-size: 13px;
+      color: var(--ink-body);
+      line-height: 1.5;
+    }
+
+    /* 対比カード */
+    .compare-container {
+      display: flex;
+      align-items: stretch;
+      justify-content: space-between;
+      gap: 20px;
+      width: 100%;
+    }
+    .compare-box {
+      flex: 1;
+      border: 1.5px solid var(--gray-line);
+      border-radius: 10px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      background: #fff;
+    }
+    .compare-header {
+      background: var(--navy-darkest);
+      color: #fff;
+      font-weight: 800;
+      font-size: 15px;
+      text-align: center;
+      padding: 8px 16px;
+    }
+    .compare-body {
+      padding: 16px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    /* 構造式・バンド */
+    .formula-banner {
+      background: var(--gray-band);
+      border-radius: 8px;
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-top: 14px;
+      border-left: 4px solid var(--blue-vivid);
+    }
+    .formula-tag {
+      background: var(--navy-darkest);
+      color: #fff;
+      font-weight: 800;
+      font-size: 12px;
+      padding: 3px 10px;
+      border-radius: 4px;
+      flex-shrink: 0;
+    }
+    .formula-text {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--navy-darkest);
+    }
+
+    /* ナビゲーションバー */
+    .deck-controls {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-top: 16px;
+      color: #e6edf3;
+    }
+    .deck-btn {
+      background: var(--navy-dark);
+      color: #fff;
+      border: 1px solid var(--blue-sky);
+      padding: 8px 20px;
+      border-radius: 6px;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .deck-btn:hover {
+      background: var(--blue-vivid);
+    }
+    .deck-counter {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 15px;
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="deck-viewport">
+
+    <!-- Slide 1: タイトルスライド -->
+    <div class="slide slide-title-bg active" data-index="1">
+      <div class="title-deco-1"></div>
+      <div class="title-deco-2"></div>
+      <div class="title-card">
+        <div style="display:inline-block; background:var(--navy-dark); color:#fff; padding:6px 18px; font-weight:900; font-size:14px; border-radius:4px; margin-bottom:14px; letter-spacing:1px;">
+          PHASE 2 RUNTIME ARCHITECTURE
+        </div>
+        <h1 style="font-size:42px; font-weight:900; color:var(--navy-darkest); line-height:1.3; margin-bottom:12px;">
+          10秒ゲーム最小実行エンジン<br>仕様・操作マニュアル
+        </h1>
+        <div style="width:120px; height:3px; background:var(--blue-vivid); margin:16px auto 20px;"></div>
+        <p style="font-size:18px; color:var(--ink-body); font-weight:500; line-height:1.6;">
+          Phase 1 コアデータ構造（JSON）を直接駆動する 60FPS レトロマイクロゲーム実行基盤
+        </p>
+        <div style="margin-top:24px; font-size:13px; color:#666; font-weight:600;">
+          メイドイン俺ライク プラットフォーム開発チーム
+        </div>
+      </div>
+    </div>
+
+    <!-- Slide 2: 全体アーキテクチャ (What & Why) -->
+    <div class="slide" data-index="2">
+      <div class="slide-inner">
+        <h2 class="slide-title">480×270ピクセル描画と60FPS固定ステップ実行が、レトロな操作感と厳密なゲームロジックを両立する</h2>
+        <p class="slide-lead">【示唆】描画負荷を最小化しながら入力と物理判定を固定ステップで分離することで、低遅延かつ再現性の高いゲーム体験を提供する。</p>
+
+        <div class="slide-content">
+          <div class="flow-row">
+            <div class="flow-card">
+              <svg class="flow-icon" viewBox="0 0 24 24">
+                <rect x="2" y="3" width="20" height="14" rx="2" />
+                <line x1="8" y1="21" x2="16" y2="21" />
+                <line x1="12" y1="17" x2="12" y2="21" />
+              </svg>
+              <div class="flow-label">480×270 Canvas</div>
+              <div class="flow-text">
+                内部論理解像度でオフスクリーン描画。<br>
+                <strong>pixelated</strong> 整数倍拡大によりドットのにじみを完全排除。
+              </div>
+            </div>
+
+            <div class="flow-arrow">▶</div>
+
+            <div class="flow-card">
+              <svg class="flow-icon" viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="10" />
+                <polyline points="12 6 12 12 16 14" />
+              </svg>
+              <div class="flow-label">60FPS Fixed Ticker</div>
+              <div class="flow-text">
+                描画FPS変動に依存しない固定時間進行。<br>
+                10秒カウントダウンと物理移動の<strong>完全な再現性</strong>を保証。
+              </div>
+            </div>
+
+            <div class="flow-arrow">▶</div>
+
+            <div class="flow-card">
+              <svg class="flow-icon" viewBox="0 0 24 24">
+                <path d="M12 2a10 10 0 0 1 10 10c0 5.5-4.5 10-10 10S2 17.5 2 12" />
+                <path d="M12 6v6l4 2" />
+                <path d="M22 2 12 12" />
+              </svg>
+              <div class="flow-label">Web Audio Synth</div>
+              <div class="flow-text">
+                矩形波・三角波・ノイズのリアルタイム合成。<br>
+                外部音声ファイルゼロで<strong>ロード遅延なし</strong>即時発音。
+              </div>
+            </div>
+          </div>
+
+          <div class="formula-banner">
+            <div class="formula-tag">アーキテクチャの要</div>
+            <div class="formula-text">
+              描画レイヤー（PixelArtRenderer）とロジック実行系（LogicEvaluator）を完全疎結合化し、将来のエディタ連携・ヘッドレステストを容易に。
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Slide 3: 10秒ゲームステートマシン (How) -->
+    <div class="slide" data-index="3">
+      <div class="slide-inner">
+        <h2 class="slide-title">READY指示➔10秒制限時間➔結果演出の自動3態遷移が、テンポの良いマイクロゲーム体験を確立する</h2>
+        <p class="slide-lead">【示唆】1ゲーム10秒の短尺サイクルを状態機械で自動ループ管理し、プレイヤーに途切れのない没入感を与える。</p>
+
+        <div class="slide-content">
+          <div class="flow-row">
+            <div class="flow-card" style="border-top: 4px solid var(--blue-sky);">
+              <svg class="flow-icon" viewBox="0 0 24 24">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+              </svg>
+              <div class="flow-label">① READY (1.0秒)</div>
+              <div class="flow-text">
+                中央に大きな帯で指示文表示。<br>
+                「10かい たたけ！」「ごみを すてろ！」等の明確な目標を提示。
+              </div>
+            </div>
+
+            <div class="flow-arrow">▶</div>
+
+            <div class="flow-card" style="border-top: 4px solid var(--gold);">
+              <svg class="flow-icon" viewBox="0 0 24 24">
+                <polygon points="5 3 19 12 5 21 5 3" />
+              </svg>
+              <div class="flow-label">② PLAYING (10秒)</div>
+              <div class="flow-text">
+                カウントダウンバー進行。<br>
+                マウス入力、衝突、アニメーション、カウンタをリアルタイム評価。
+              </div>
+            </div>
+
+            <div class="flow-arrow">▶</div>
+
+            <div class="flow-card" style="border-top: 4px solid var(--blue-vivid);">
+              <svg class="flow-icon" viewBox="0 0 24 24">
+                <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" />
+                <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" />
+                <path d="M4 22h16" />
+                <path d="M10 14.66V17c0 .55-.45 1-1 1s-1-.45-1-1v-2.34" />
+                <path d="M14 14.66V17c0 .55.45 1 1 1s1-.45 1-1v-2.34" />
+                <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" />
+              </svg>
+              <div class="flow-label">③ RESULT (1.8秒)</div>
+              <div class="flow-text">
+                「CLEAR!!」または「MISS...」演出。<br>
+                ファンファーレ再生後、自動または手動でREADYへリプレイ。
+              </div>
+            </div>
+          </div>
+
+          <div class="formula-banner">
+            <div class="formula-tag">タイムアップ判定</div>
+            <div class="formula-text">
+              rules.timeUpRule（TIMEOUT_CLEAR / TIMEOUT_FAIL / COUNTER_CHECK）に基づき、10秒終了時点で即座に最終判定。
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Slide 4: 入力検知とAABB衝突 (How) -->
+    <div class="slide" data-index="4">
+      <div class="slide-inner">
+        <h2 class="slide-title">Canvas逆座標変換とAABB矩形交差判定により、クリック・ドラッグ＆ドロップを正確に検知する</h2>
+        <p class="slide-lead">【示唆】ウィンドウ拡大縮小下でも論理480×270座標への高精度変換を行い、オブジェクト間の重なり・ドロップを逃さない。</p>
+
+        <div class="slide-content">
+          <div class="compare-container">
+            <div class="compare-box">
+              <div class="compare-header">入力ディスパッチ＆座標変換</div>
+              <div class="compare-body">
+                <div style="font-weight:700; color:var(--navy-darkest); font-size:14px;">スクリーン ➔ 論理座標変換式</div>
+                <div style="background:var(--gray-band); padding:8px 12px; border-radius:6px; font-family:'JetBrains Mono',monospace; font-size:12px;">
+                  ratioX = (canvasX - letterboxOffsetX) / drawW<br>
+                  logicalX = clamp(0, 480, ratioX * 480)
+                </div>
+                <ul style="padding-left:18px; margin-top:4px;">
+                  <li><strong>MouseDown:</strong> 最前面レイヤーのオブジェクトを優先キャプチャ</li>
+                  <li><strong>Dragging:</strong> マウス座標に追従（オフセット保持）</li>
+                  <li><strong>MouseUp:</strong> ドロップ対象との交差を判定しDROPイベント発火</li>
+                </ul>
+              </div>
+            </div>
+
+            <div class="compare-box">
+              <div class="compare-header">AABB（Axis-Aligned Bounding Box）判定</div>
+              <div class="compare-body">
+                <div style="font-weight:700; color:var(--navy-darkest); font-size:14px;">矩形交差アルゴリズム</div>
+                <div style="background:var(--gray-band); padding:8px 12px; border-radius:6px; font-family:'JetBrains Mono',monospace; font-size:12px;">
+                  overlap = (A.x &lt; B.x + B.w &amp;&amp; A.x + A.w &gt; B.x &amp;&amp;<br>
+                  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;A.y &lt; B.y + B.h &amp;&amp; A.y + A.h &gt; B.y)
+                </div>
+                <ul style="padding-left:18px; margin-top:4px;">
+                  <li><strong>COLLISION:</strong> 落下する岩とプレイヤーの直撃判定</li>
+                  <li><strong>DROP:</strong> つかんだゴミがゴミ箱の矩形内に入った瞬間の判定</li>
+                  <li><strong>Hitbox表示:</strong> デバッグ時に赤/破線でコライダーを描画</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          <div class="formula-banner">
+            <div class="formula-tag">ポイント</div>
+            <div class="formula-text">
+              各オブジェクトはスプライト自体の表示サイズとは独立にコライダー（offsetX, offsetY, width, height）を設定可能。
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Slide 5: イベント駆動ロジック＆カウンタ (How) -->
+    <div class="slide" data-index="5">
+      <div class="slide-inner">
+        <h2 class="slide-title">トリガー・ガード条件・逐次アクションの多層評価が、ノーコードゲーム作成の柔軟性を最大化する</h2>
+        <p class="slide-lead">【示唆】データ定義だけで多彩なゲームルールを記述でき、エディタで直感的に組み立てられる実行環境を提供する。</p>
+
+        <div class="slide-content">
+          <div class="grid-2x2">
+            <div class="grid-card">
+              <svg class="grid-card-icon" viewBox="0 0 24 24">
+                <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" />
+              </svg>
+              <div class="grid-card-body">
+                <h4>① トリガー (Trigger)</h4>
+                <p>MOUSE_DOWN, MOUSE_HOLD, MOUSE_UP, DRAGGING, DROP, COLLISION, COUNTER_REACHED, TICK, GAME_START を検知。</p>
+              </div>
+            </div>
+
+            <div class="grid-card">
+              <svg class="grid-card-icon" viewBox="0 0 24 24">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+              </svg>
+              <div class="grid-card-body">
+                <h4>② ガード条件 (Conditions)</h4>
+                <p>カウンタ値比較（==, &gt;= 等）やオブジェクト状態（visible, position）をAND結合で厳密評価。</p>
+              </div>
+            </div>
+
+            <div class="grid-card">
+              <svg class="grid-card-icon" viewBox="0 0 24 24">
+                <polyline points="9 11 12 14 22 4" />
+                <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+              </svg>
+              <div class="grid-card-body">
+                <h4>③ アクション (Actions)</h4>
+                <p>MOVE（直線/追従/徘徊）、アニメ変更、スケール変更、SE再生、カウンタ増減（ADD/SUB/SET）を実行。</p>
+              </div>
+            </div>
+
+            <div class="grid-card">
+              <svg class="grid-card-icon" viewBox="0 0 24 24">
+                <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+                <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+              </svg>
+              <div class="grid-card-body">
+                <h4>④ 動的カウンタ (Counters)</h4>
+                <p>最大16個の整数カウンタをリアルタイム管理。画面右上HUDで値の推移をリアルタイム可視化。</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="formula-banner">
+            <div class="formula-tag">即時終了アクション</div>
+            <div class="formula-text">
+              GAME_CLEAR または GAME_FAIL アクションが実行されると、10秒タイマーの満了を待たずに即座に結果演出へ遷移。
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Slide 6: Web Audio 波形合成パイプライン (How) -->
+    <div class="slide" data-index="6">
+      <div class="slide-inner">
+        <h2 class="slide-title">オシレーター合成によるファミコン風3ch BGMとsfxr風SEが、ゼロアセットでの高速読込と低遅延発音を可能にする</h2>
+        <p class="slide-lead">【示唆】外部オーディオファイルを一切ダウンロードせず、JSONデータ内の周波数・ノート定義から波形を直前生成する。</p>
+
+        <div class="slide-content">
+          <div class="flow-row">
+            <div class="flow-card">
+              <div class="flow-label" style="background:var(--blue-vivid);">Lead (矩形波)</div>
+              <div class="flow-text">
+                OscillatorNode (square)<br>
+                ファミコン主旋律を再現。<br>
+                MIDIノート ➔ 周波数変換。
+              </div>
+            </div>
+
+            <div class="flow-card">
+              <div class="flow-label" style="background:var(--navy-darkest);">Bass (三角波)</div>
+              <div class="flow-text">
+                OscillatorNode (triangle)<br>
+                太いベースラインを奏でる。<br>
+                低音域の丸みのあるサウンド。
+              </div>
+            </div>
+
+            <div class="flow-card">
+              <div class="flow-label" style="background:var(--blue-sky);">Percussion (ノイズ)</div>
+              <div class="flow-text">
+                AudioBufferSourceNode<br>
+                ホワイトノイズ＋ハイパス。<br>
+                ファミコン風スネア/シンバル。
+              </div>
+            </div>
+
+            <div class="flow-card">
+              <div class="flow-label" style="background:var(--gold);">sfxr風 SE合成</div>
+              <div class="flow-text">
+                周波数スライド＆減衰<br>
+                ヒット音、爆発音、歓声。<br>
+                イベント契機で低遅延発音。
+              </div>
+            </div>
+          </div>
+
+          <div class="formula-banner">
+            <div class="formula-tag">BGMループ機構</div>
+            <div class="formula-text">
+              1小節16ステップ × 8小節 = 128ステップ。BPMに応じた精密Web Audioタイマースケジューリングにより、継ぎ目のない完全自動ループを実現。
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Slide 7: 操作ガイド＆デバッグ機能 (Summary & How to Use) -->
+    <div class="slide" data-index="7">
+      <div class="slide-inner">
+        <h2 class="slide-title">サンプル3種切り替え・リアルタイムHUD・URL共有により、即座にゲーム検証と共有を完結できる</h2>
+        <p class="slide-lead">【示唆】単なるプレイヤーにとどまらず、Phase 3のエディタ開発を見据えた強力なインスペクション・デバッグUIを完備している。</p>
+
+        <div class="slide-content">
+          <div class="grid-2x2">
+            <div class="grid-card">
+              <div style="font-size:24px; font-weight:900; color:var(--blue-vivid); flex-shrink:0;">01</div>
+              <div class="grid-card-body">
+                <h4>3大サンプル即時切り替え</h4>
+                <p>スイカ割り（連打）、ゴミ分別（ドラッグ）、メテオ回避（回避）をワンクリックで切り替え実行可能。</p>
+              </div>
+            </div>
+
+            <div class="grid-card">
+              <div style="font-size:24px; font-weight:900; color:var(--blue-vivid); flex-shrink:0;">02</div>
+              <div class="grid-card-body">
+                <h4>リアルタイム デバッグHUD</h4>
+                <p>アクティブカウンタの現在値・プログレスバー、ゲームステート（READY/PLAYING/CLEAR/FAIL）を常時監視。</p>
+              </div>
+            </div>
+
+            <div class="grid-card">
+              <div style="font-size:24px; font-weight:900; color:var(--blue-vivid); flex-shrink:0;">03</div>
+              <div class="grid-card-body">
+                <h4>Hitbox可視化 ＆ 再生制御</h4>
+                <p>コライダー枠（AABB）の破線表示、ポーズ/再開、Replay（リスタート）、自動リプレイの切り替え。</p>
+              </div>
+            </div>
+
+            <div class="grid-card">
+              <div style="font-size:24px; font-weight:900; color:var(--blue-vivid); flex-shrink:0;">04</div>
+              <div class="grid-card-body">
+                <h4>lz-string URL共有 ＆ JSON編集</h4>
+                <p>ハッシュURL（#game=...）での共有と、JSONモーダルによるゲーム定義の動的編集・即時反映。</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="formula-banner" style="background:#e8f4fc; border-left:4px solid var(--navy-darkest);">
+            <div class="formula-tag" style="background:var(--blue-vivid);">まとめ</div>
+            <div class="formula-text">
+              10秒ゲーム最小実行エンジンは、描画・入力・ロジック・音響の全要件を満たし、Phase 3（ノーコードエディタ）開発への盤石な基盤を確立しました。
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ナビゲーション操作バー -->
+  <div class="deck-controls">
+    <button class="deck-btn" id="prev-btn">◀ 前のスライド (←)</button>
+    <div class="deck-counter" id="slide-indicator">1 / 7</div>
+    <button class="deck-btn" id="next-btn">次のスライド (→) ▶</button>
+  </div>
+
+  <script>
+    (function() {
+      const slides = document.querySelectorAll('.slide');
+      const prevBtn = document.getElementById('prev-btn');
+      const nextBtn = document.getElementById('next-btn');
+      const indicator = document.getElementById('slide-indicator');
+      const viewport = document.getElementById('deck-viewport');
+      let currentIndex = 0;
+
+      function updateSlide(index) {
+        if (index < 0) index = 0;
+        if (index >= slides.length) index = slides.length - 1;
+        currentIndex = index;
+
+        slides.forEach((s, i) => {
+          s.classList.toggle('active', i === currentIndex);
+        });
+
+        indicator.textContent = `${currentIndex + 1} / ${slides.length}`;
+      }
+
+      function resizeViewport() {
+        const baseW = 1280;
+        const baseH = 720;
+        const availW = window.innerWidth - 40;
+        const availH = window.innerHeight - 100;
+        const scale = Math.min(availW / baseW, availH / baseH, 1.0);
+        viewport.style.transform = `scale(${scale})`;
+      }
+
+      prevBtn.addEventListener('click', () => updateSlide(currentIndex - 1));
+      nextBtn.addEventListener('click', () => updateSlide(currentIndex + 1));
+
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowRight' || e.key === 'Space') {
+          updateSlide(currentIndex + 1);
+        } else if (e.key === 'ArrowLeft') {
+          updateSlide(currentIndex - 1);
+        }
+      });
+
+      window.addEventListener('resize', resizeViewport);
+      resizeViewport();
+      updateSlide(0);
+    })();
+  </script>
+</body>
+</html>
