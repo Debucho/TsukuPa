@@ -53,6 +53,32 @@ export function decompressGameFromUrlSafe(compressed: string): GameDefinition {
   return deserializeFromCompactJson(json);
 }
 
+/** 共有URLハッシュのキー (`#game=<圧縮データ>`) */
+export const URL_HASH_KEY = "game";
+
+/**
+ * 共有用URLハッシュ文字列 (`#game=...`) を生成
+ */
+export function buildShareHash(game: GameDefinition): string {
+  return `#${URL_HASH_KEY}=${compressGameToUrlSafe(game)}`;
+}
+
+/**
+ * URLハッシュ (`#game=...`) からゲームデータを復元
+ * 旧形式の `#<圧縮データ>` も後方互換として受け付ける。ハッシュが空なら null
+ */
+export function parseGameFromHash(hash: string): GameDefinition | null {
+  const body = hash.startsWith("#") ? hash.slice(1) : hash;
+  if (!body) return null;
+  const params = new URLSearchParams(body);
+  const encoded = params.get(URL_HASH_KEY);
+  if (encoded !== null) {
+    // URLSearchParams は '+' を空白に変換するため元に戻す
+    return decompressGameFromUrlSafe(encoded.replace(/ /g, "+"));
+  }
+  return decompressGameFromUrlSafe(body);
+}
+
 /**
  * ゲームデータの圧縮統計とURLサイズ適合性を測定
  */

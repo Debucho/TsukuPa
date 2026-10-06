@@ -99,6 +99,8 @@ export const MoveActionDetailSchema = z.discriminatedUnion("moveType", [
     speed: z.number().min(-100).max(100),
     /** 進行方向の角度 (度数法: 0=右, 90=下, 180=左, 270=上) */
     angleDeg: z.number().min(0).max(360),
+    /** 画面外に出たら反対側のランダムな位置から再登場させる (落下物の繰り返し等) */
+    wrap: z.boolean().default(false),
   }),
   /** ターゲットオブジェクトへの追従移動 */
   z.object({

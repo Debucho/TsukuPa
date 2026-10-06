@@ -13,15 +13,23 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ engine }) => {
     const canvas = canvasRef.current;
     if (!canvas) return;
 
-    // 内部解像度を 480x270 または 2倍/3倍のピクセルバッファに
-    // 整数倍スケーリング（480x270 * 2 = 960x540）で鮮明なドット感を確保
-    canvas.width = 960;
-    canvas.height = 540;
+    // Canvasバッファを実際の表示サイズ (デバイスピクセル) に合わせ、
+    // レンダラー側で 480x270 の整数倍スケール + レターボックス表示する
+    const resize = () => {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.max(1, Math.round(rect.width * dpr));
+      canvas.height = Math.max(1, Math.round(rect.height * dpr));
+    };
+    resize();
+    const observer = new ResizeObserver(resize);
+    observer.observe(canvas);
 
     engine.attachCanvas(canvas);
     engine.start();
 
     return () => {
+      observer.disconnect();
       engine.stop();
     };
   }, [engine]);

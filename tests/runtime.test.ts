@@ -175,9 +175,10 @@ describe("Runtime Logic Evaluator Tests", () => {
     let failCalled = false;
     let failMsg = "";
 
+    // プレイヤーはマウスに追従するため、マウスはプレイヤー位置にある想定
     const input: InputState = {
-      x: 0,
-      y: 0,
+      x: runtimePlayer.x,
+      y: runtimePlayer.y,
       isDown: false,
       wasDown: false,
       downThisFrame: false,
@@ -203,5 +204,85 @@ describe("Runtime Logic Evaluator Tests", () => {
     LogicEvaluator.evaluateFrame(game.events, ctx);
     expect(failCalled).toBe(true);
     expect(failMsg).toBe("いわに あたった！");
+  });
+});
+
+describe("Spec conformance fixes", () => {
+  it("converts CSS pointer coordinates to logical coordinates regardless of buffer size", async () => {
+    const { InputDispatcher } = await import("../src/runtime/input/input.js");
+    // 表示 811x456 (CSS) / バッファ 960x540 でも中心は (240,135)
+    const c = InputDispatcher.clientToLogical(811 / 2, 456 / 2, 811, 456, 960, 540);
+    expect(c.x).toBeCloseTo(240, 0);
+    expect(c.y).toBeCloseTo(135, 0);
+    // バッファが表示より大きい (高DPI) 場合も左上と右下が一致
+    const tl = InputDispatcher.clientToLogical(0, 0, 800, 450, 1600, 900);
+    const br = InputDispatcher.clientToLogical(800, 450, 800, 450, 1600, 900);
+    expect([tl.x, tl.y]).toEqual([0, 0]);
+    expect([br.x, br.y]).toEqual([480, 270]);
+  });
+
+  it("uses integer scaling with letterbox when the display is large enough", async () => {
+    const { PixelArtRenderer } = await import("../src/runtime/graphics/renderer.js");
+    const v = PixelArtRenderer.computeViewport(1622, 912);
+    expect(v.scale).toBe(3);
+    expect(v.destW).toBe(1440);
+    expect(v.destX).toBe(91);
+  });
+
+  it("fires COUNTER_REACHED only once when the target value is reached", () => {
+    const counters = new Map<string, { value: number; config: Counter }>();
+    counters.set("c", { value: 0, config: { id: "c", label: "c", initialValue: 0, min: 0, max: 99, visible: true } });
+    let fired = 0;
+    const ctx: EvaluatorContext = {
+      objects: new Map(),
+      counters,
+      counterReachedState: new Map(),
+      input: { x: 0, y: 0, isDown: false, wasDown: false, downThisFrame: false, upThisFrame: false, draggedObjectId: null, dragOffsetX: 0, dragOffsetY: 0 },
+      isGameStartFrame: false,
+      onPlaySE: () => {},
+      onGameClear: () => { fired++; },
+      onGameFail: () => {},
+    };
+    const ev = { id: "e", name: "e", targetObjectId: null, trigger: { type: "COUNTER_REACHED" as const, counterId: "c", targetValue: 3 }, conditions: [], actions: [{ type: "GAME_CLEAR" as const }] };
+    LogicEvaluator.evaluateFrame([ev], ctx);
+    counters.get("c")!.value = 3;
+    for (let i = 0; i < 5; i++) LogicEvaluator.evaluateFrame([ev], ctx);
+    expect(fired).toBe(1);
+  });
+
+  it("CHANGE_ANIMATION locks the frame and LINEAR wrap respawns objects above the screen", () => {
+    const obj: RuntimeGameObject = {
+      id: "o", name: "o", x: 100, y: 300, width: 32, height: 32, visible: true, spriteId: "s",
+      currentFrameIndex: 0, frameTimer: 0, scaleX: 1, scaleY: 1, localCounter: 0, layer: 10,
+      collider: { offsetX: 0, offsetY: 0, width: 32, height: 32, isTrigger: true }, isDragging: false,
+    };
+    const ctx: EvaluatorContext = {
+      objects: new Map([["o", obj]]),
+      counters: new Map(),
+      input: { x: 0, y: 0, isDown: false, wasDown: false, downThisFrame: false, upThisFrame: false, draggedObjectId: null, dragOffsetX: 0, dragOffsetY: 0 },
+      isGameStartFrame: false,
+      onPlaySE: () => {}, onGameClear: () => {}, onGameFail: () => {},
+    };
+    LogicEvaluator.evaluateFrame([{
+      id: "e", name: "e", targetObjectId: null, trigger: { type: "TICK" }, conditions: [],
+      actions: [
+        { type: "CHANGE_ANIMATION", targetObjectId: "o", frameIndex: 2 },
+        { type: "MOVE", targetObjectId: "o", movement: { moveType: "LINEAR", speed: 4, angleDeg: 90, wrap: true } },
+      ],
+    }], ctx);
+    expect(obj.currentFrameIndex).toBe(2);
+    expect(obj.animationLocked).toBe(true);
+    expect(obj.y).toBeLessThan(0);
+    expect(obj.x).toBeGreaterThanOrEqual(16);
+    expect(obj.x).toBeLessThanOrEqual(464);
+  });
+
+  it("round-trips games through the #game= share hash (and accepts legacy bare hashes)", async () => {
+    const { buildShareHash, parseGameFromHash, compressGameToUrlSafe } = await import("../src/serializer/index.js");
+    const hash = buildShareHash(dodgeRockGame);
+    expect(hash.startsWith("#game=")).toBe(true);
+    expect(parseGameFromHash(hash)?.metadata.id).toBe(dodgeRockGame.metadata.id);
+    expect(parseGameFromHash("#" + compressGameToUrlSafe(trashSortingGame))?.metadata.id).toBe(trashSortingGame.metadata.id);
+    expect(parseGameFromHash("#")).toBeNull();
   });
 });

@@ -189,6 +189,25 @@ export const dodgeRockGame: GameDefinition = {
       localCounter: 0,
       layer: 10,
     },
+    {
+      id: "obj_rock_3",
+      name: "Rock Gamma",
+      x: 240,
+      y: 0,
+      width: 36,
+      height: 36,
+      visible: true,
+      spriteId: "spr_rock",
+      collider: {
+        offsetX: 2,
+        offsetY: 2,
+        width: 32,
+        height: 32,
+        isTrigger: true,
+      },
+      localCounter: 0,
+      layer: 10,
+    },
   ],
   events: [
     {
@@ -207,6 +226,7 @@ export const dodgeRockGame: GameDefinition = {
             moveType: "LINEAR",
             speed: 4,
             angleDeg: 90, // 下向き
+            wrap: true, // 画面下に抜けたらランダムなX位置で上から再落下
           },
         },
       ],
@@ -227,16 +247,38 @@ export const dodgeRockGame: GameDefinition = {
             moveType: "LINEAR",
             speed: 5,
             angleDeg: 90, // 下向き
+            wrap: true, // 画面下に抜けたらランダムなX位置で上から再落下
+          },
+        },
+      ],
+    },
+    {
+      id: "ev_rock3_fall",
+      name: "岩3の常時落下",
+      targetObjectId: "obj_rock_3",
+      trigger: {
+        type: "TICK",
+      },
+      conditions: [],
+      actions: [
+        {
+          type: "MOVE",
+          targetObjectId: "obj_rock_3",
+          movement: {
+            moveType: "LINEAR",
+            speed: 3,
+            angleDeg: 90, // 下向き
+            wrap: true, // 画面下に抜けたらランダムなX位置で上から再落下
           },
         },
       ],
     },
     {
       id: "ev_player_mouse_follow",
-      name: "プレイヤーがドラッグで追従",
+      name: "プレイヤーが常にマウスカーソルに追従",
       targetObjectId: "obj_player",
       trigger: {
-        type: "DRAGGING",
+        type: "TICK",
       },
       conditions: [],
       actions: [
@@ -246,7 +288,7 @@ export const dodgeRockGame: GameDefinition = {
           movement: {
             moveType: "HOMING",
             targetId: "MOUSE",
-            speed: 8,
+            speed: 100,
           },
         },
       ],
@@ -291,6 +333,26 @@ export const dodgeRockGame: GameDefinition = {
         },
       ],
     },
+    {
+      id: "ev_hit_rock3",
+      name: "岩3に直撃した時",
+      targetObjectId: "obj_player",
+      trigger: {
+        type: "COLLISION",
+        withObjectId: "obj_rock_3",
+      },
+      conditions: [],
+      actions: [
+        {
+          type: "PLAY_SE",
+          soundId: "se_boom",
+        },
+        {
+          type: "GAME_FAIL",
+          message: "いわに あたった！",
+        },
+      ],
+    },
   ],
   rules: {
     instruction: "いわを さけろ！",
@@ -305,9 +367,11 @@ export const dodgeRockGame: GameDefinition = {
       { id: "obj_player", x: 100, y: 150 },
       { id: "obj_rock_1", x: 100, y: 300 },
       { id: "obj_rock_2", x: 100, y: 420 },
+      { id: "obj_rock_3", x: 100, y: 540 },
       { id: "ev_player_mouse_follow", x: 340, y: 120 },
       { id: "ev_hit_rock1", x: 340, y: 240 },
       { id: "ev_hit_rock2", x: 340, y: 360 },
+      { id: "ev_hit_rock3", x: 340, y: 480 },
     ],
     viewport: { x: 0, y: 0, zoom: 1 },
     lastActiveMode: "node",

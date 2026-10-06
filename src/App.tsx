@@ -3,7 +3,7 @@ import type { GameDefinition } from "./schemas/game.js";
 import { watermelonBashGame } from "./fixtures/watermelon-bash.js";
 import { trashSortingGame } from "./fixtures/trash-sorting.js";
 import { dodgeRockGame } from "./fixtures/dodge-rock.js";
-import { decompressGameFromUrlSafe } from "./serializer/index.js";
+import { parseGameFromHash } from "./serializer/index.js";
 import { GameEngine } from "./runtime/engine/game-engine.js";
 import type { GameState } from "./runtime/types.js";
 import { GameCanvas } from "./runtime/components/GameCanvas.js";
@@ -54,7 +54,7 @@ export const App: React.FC = () => {
     let initialGame = watermelonBashGame;
     if (hash && hash.length > 1) {
       try {
-        const decompressed = decompressGameFromUrlSafe(hash.startsWith("#") ? hash.slice(1) : hash);
+        const decompressed = parseGameFromHash(hash);
         if (decompressed) {
           initialGame = decompressed;
           if (decompressed.metadata.id.includes("trash")) setCurrentGameId("trash");

@@ -140,6 +140,22 @@ export const watermelonBashGame: GameDefinition = {
   ],
   events: [
     {
+      id: "ev_suika_init",
+      name: "開始時は無傷のスイカで固定",
+      targetObjectId: null,
+      trigger: {
+        type: "GAME_START",
+      },
+      conditions: [],
+      actions: [
+        {
+          type: "CHANGE_ANIMATION",
+          targetObjectId: "obj_watermelon",
+          frameIndex: 0,
+        },
+      ],
+    },
+    {
       id: "ev_click_suika",
       name: "スイカをクリックした時",
       targetObjectId: "obj_watermelon",
@@ -228,6 +244,7 @@ export const watermelonBashGame: GameDefinition = {
   editor: {
     nodePositions: [
       { id: "obj_watermelon", x: 100, y: 150 },
+      { id: "ev_suika_init", x: 300, y: 0 },
       { id: "ev_click_suika", x: 300, y: 100 },
       { id: "ev_crack_stage1", x: 300, y: 220 },
       { id: "ev_crack_stage2", x: 300, y: 340 },

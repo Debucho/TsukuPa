@@ -52,6 +52,7 @@ export class GameEngine {
   // コールバック
   private callbacks: EngineCallbacks = {};
   private isFirstGameStartFrame: boolean = false;
+  private counterReachedState: Map<string, boolean> = new Map();
 
   constructor() {
     this.renderer = new PixelArtRenderer();
@@ -137,6 +138,8 @@ export class GameEngine {
     this.stateTimer = 0;
     this.resultMessage = "";
     this.isFirstGameStartFrame = true;
+    this.counterReachedState.clear();
+    this.input.cancelDrag([]);
 
     this.notifyState();
     this.notifyCounters();
@@ -280,10 +283,15 @@ export class GameEngine {
 
     // 入力更新
     const objectList = Array.from(this.objects.values());
-    const inputState = this.input.updateFrame(objectList);
+    // ドラッグ操作は PLAYING 中のみ受け付ける
+    const isPlaying = this.state === "PLAYING";
+    if (!isPlaying) {
+      this.input.cancelDrag(objectList);
+    }
+    const inputState = this.input.updateFrame(isPlaying ? objectList : []);
 
     // ドラッグ中のオブジェクトの座標を追従
-    if (inputState.draggedObjectId) {
+    if (isPlaying && inputState.draggedObjectId) {
       const dragged = this.objects.get(inputState.draggedObjectId);
       if (dragged) {
         dragged.x = Math.max(16, Math.min(464, inputState.x + inputState.dragOffsetX));
@@ -337,6 +345,7 @@ export class GameEngine {
     const ctx: EvaluatorContext = {
       objects: this.objects,
       counters: this.counters,
+      counterReachedState: this.counterReachedState,
       input: inputState,
       isGameStartFrame: this.isFirstGameStartFrame,
       onPlaySE: (soundId) => this.playSound(soundId),
@@ -423,7 +432,7 @@ export class GameEngine {
 
     this.objects.forEach((obj) => {
       const sprite = this.gameDef?.assets.sprites.find((s) => s.id === obj.spriteId);
-      if (!sprite || sprite.frames.length <= 1) return;
+      if (!sprite || sprite.frames.length <= 1 || obj.animationLocked) return;
 
       const frameDuration = 1 / sprite.frameRate;
       obj.frameTimer += dt;

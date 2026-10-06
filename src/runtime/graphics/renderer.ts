@@ -8,6 +8,29 @@ export class PixelArtRenderer {
   public static readonly LOGICAL_WIDTH = 480;
   public static readonly LOGICAL_HEIGHT = 270;
 
+  /**
+   * 表示Canvas上の描画領域を計算 (整数倍スケール + 中央寄せレターボックス)
+   * 表示Canvasが論理解像度より小さい場合のみ、等倍未満の縮小を許容する
+   */
+  public static computeViewport(
+    targetWidth: number,
+    targetHeight: number
+  ): { scale: number; destX: number; destY: number; destW: number; destH: number } {
+    const W = PixelArtRenderer.LOGICAL_WIDTH;
+    const H = PixelArtRenderer.LOGICAL_HEIGHT;
+    const fit = Math.min(targetWidth / W, targetHeight / H);
+    const scale = fit >= 1 ? Math.floor(fit) : fit;
+    const destW = Math.floor(W * scale);
+    const destH = Math.floor(H * scale);
+    return {
+      scale,
+      destX: Math.floor((targetWidth - destW) / 2),
+      destY: Math.floor((targetHeight - destH) / 2),
+      destW,
+      destH,
+    };
+  }
+
   private offscreenCanvas: HTMLCanvasElement;
   private offscreenCtx: CanvasRenderingContext2D;
 
@@ -182,7 +205,7 @@ export class PixelArtRenderer {
       ctx.restore();
     }
 
-    // 6. 表示Canvasへ整数倍ピクセルパーフェクト拡大転送
+    // 6. 表示Canvasへ整数倍ピクセルパーフェクト拡大転送 (余白はレターボックス)
     const targetCtx = targetCanvas.getContext("2d");
     if (!targetCtx) return;
 
@@ -194,11 +217,7 @@ export class PixelArtRenderer {
     targetCtx.fillStyle = "#000000";
     targetCtx.fillRect(0, 0, tW, tH);
 
-    const scale = Math.min(tW / W, tH / H);
-    const destW = Math.floor(W * scale);
-    const destH = Math.floor(H * scale);
-    const destX = Math.floor((tW - destW) / 2);
-    const destY = Math.floor((tH - destH) / 2);
+    const { destX, destY, destW, destH } = PixelArtRenderer.computeViewport(tW, tH);
 
     targetCtx.drawImage(this.offscreenCanvas, 0, 0, W, H, destX, destY, destW, destH);
   }

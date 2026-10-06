@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import type { GameDefinition } from "../../schemas/game.js";
-import { compressGameToUrlSafe } from "../../serializer/index.js";
+import { buildShareHash } from "../../serializer/index.js";
 import {
   BookOpen,
   Check,
@@ -81,8 +81,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
 
   const handleCopyShareUrl = () => {
     try {
-      const hash = compressGameToUrlSafe(currentGameDef);
-      const url = `${window.location.origin}${window.location.pathname}#${hash}`;
+      const url = `${window.location.origin}${window.location.pathname}${buildShareHash(currentGameDef)}`;
       navigator.clipboard.writeText(url);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
