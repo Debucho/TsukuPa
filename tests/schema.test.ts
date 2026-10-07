@@ -160,7 +160,7 @@ describe("Referential Integrity Validation", () => {
 
   it("should catch non-existent counter ID in actions", () => {
     const invalidGame = structuredClone(watermelonBashGame);
-    const counterAction = invalidGame.events[0]!.actions.find((a) => a.type === "MODIFY_COUNTER");
+    const counterAction = invalidGame.events.find((e) => e.id === "ev_click_suika")!.actions.find((a) => a.type === "MODIFY_COUNTER");
     if (counterAction && counterAction.type === "MODIFY_COUNTER") {
       counterAction.counterId = "cnt_missing";
     }
@@ -172,7 +172,7 @@ describe("Referential Integrity Validation", () => {
 
   it("should catch non-existent sound ID in actions", () => {
     const invalidGame = structuredClone(watermelonBashGame);
-    const seAction = invalidGame.events[0]!.actions.find((a) => a.type === "PLAY_SE");
+    const seAction = invalidGame.events.find((e) => e.id === "ev_click_suika")!.actions.find((a) => a.type === "PLAY_SE");
     if (seAction && seAction.type === "PLAY_SE") {
       seAction.soundId = "se_missing";
     }

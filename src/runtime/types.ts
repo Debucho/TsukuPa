@@ -25,6 +25,8 @@ export interface RuntimeGameObject {
   layer: number;
   collider: Collider;
   isDragging: boolean;
+  /** CHANGE_ANIMATION で明示指定されたフレームを固定し、自動アニメーションを止める */
+  animationLocked?: boolean;
   // 移動ロジック用内部状態
   wanderAngle?: number;
   wanderTimer?: number;

@@ -64,30 +64,47 @@ export class InputDispatcher {
     if (!this.boundCanvas) return;
 
     const rect = this.boundCanvas.getBoundingClientRect();
-    const canvasPxX = e.clientX - rect.left;
-    const canvasPxY = e.clientY - rect.top;
+    const logical = InputDispatcher.clientToLogical(
+      e.clientX - rect.left,
+      e.clientY - rect.top,
+      rect.width,
+      rect.height,
+      this.boundCanvas.width,
+      this.boundCanvas.height
+    );
 
-    const tW = this.boundCanvas.width;
-    const tH = this.boundCanvas.height;
+    this.pendingPointerX = logical.x;
+    this.pendingPointerY = logical.y;
+  }
+
+  /**
+   * Canvas要素上のCSSピクセル座標を 480x270 論理座標へ逆変換
+   * CSS表示サイズとCanvasバッファサイズが異なっていても正しく変換する
+   */
+  public static clientToLogical(
+    cssX: number,
+    cssY: number,
+    cssWidth: number,
+    cssHeight: number,
+    bufferWidth: number,
+    bufferHeight: number
+  ): { x: number; y: number } {
     const W = PixelArtRenderer.LOGICAL_WIDTH;
     const H = PixelArtRenderer.LOGICAL_HEIGHT;
 
-    // レターボックスオフセットとスケール計算
-    const scale = Math.min(tW / W, tH / H);
-    const destW = Math.floor(W * scale);
-    const destH = Math.floor(H * scale);
-    const destX = Math.floor((tW - destW) / 2);
-    const destY = Math.floor((tH - destH) / 2);
+    // 1. CSSピクセル → Canvasバッファピクセル
+    const bufX = cssWidth > 0 ? (cssX * bufferWidth) / cssWidth : 0;
+    const bufY = cssHeight > 0 ? (cssY * bufferHeight) / cssHeight : 0;
 
-    // キャンバス内での描画領域に対する比率
-    const ratioX = (canvasPxX - destX) / destW;
-    const ratioY = (canvasPxY - destY) / destH;
+    // 2. レターボックスを除いた描画領域に対する比率 → 論理座標
+    const { destX, destY, destW, destH } = PixelArtRenderer.computeViewport(bufferWidth, bufferHeight);
+    const logicalX = ((bufX - destX) / destW) * W;
+    const logicalY = ((bufY - destY) / destH) * H;
 
-    const logicalX = Math.max(0, Math.min(W, ratioX * W));
-    const logicalY = Math.max(0, Math.min(H, ratioY * H));
-
-    this.pendingPointerX = logicalX;
-    this.pendingPointerY = logicalY;
+    return {
+      x: Math.max(0, Math.min(W, logicalX)),
+      y: Math.max(0, Math.min(H, logicalY)),
+    };
   }
 
   private handlePointerDown(e: PointerEvent): void {
@@ -144,6 +161,17 @@ export class InputDispatcher {
     }
 
     return this.state;
+  }
+
+  /**
+   * 進行中のドラッグを強制解除 (PLAYING以外のステートやリスタート時)
+   */
+  public cancelDrag(objects: RuntimeGameObject[]): void {
+    if (this.state.draggedObjectId) {
+      const dragged = objects.find((o) => o.id === this.state.draggedObjectId);
+      if (dragged) dragged.isDragging = false;
+      this.state.draggedObjectId = null;
+    }
   }
 
   /**

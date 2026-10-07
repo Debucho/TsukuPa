@@ -11,6 +11,24 @@ export interface EvaluatorContext {
   onPlaySE: (soundId: string) => void;
   onGameClear: (message?: string) => void;
   onGameFail: (message?: string) => void;
+  /**
+   * COUNTER_REACHED の前回判定結果 (イベントID -> 目標値に一致していたか)
+   * 「目標値に達した瞬間」の1回だけ発火させるためのエッジ検出用。
+   * 省略時は counters マップ単位で内部保持する。
+   */
+  counterReachedState?: Map<string, boolean>;
+}
+
+const fallbackReachedState = new WeakMap<object, Map<string, boolean>>();
+
+function getReachedState(ctx: EvaluatorContext): Map<string, boolean> {
+  if (ctx.counterReachedState) return ctx.counterReachedState;
+  let state = fallbackReachedState.get(ctx.counters);
+  if (!state) {
+    state = new Map();
+    fallbackReachedState.set(ctx.counters, state);
+  }
+  return state;
 }
 
 /**
@@ -95,7 +113,12 @@ export class LogicEvaluator {
       case "COUNTER_REACHED": {
         const counterEntry = ctx.counters.get(trigger.counterId);
         if (!counterEntry) return false;
-        return counterEntry.value === trigger.targetValue;
+        // 目標値に「達した瞬間」のみ発火 (一致し続けている間は再発火しない)
+        const reachedState = getReachedState(ctx);
+        const isReached = counterEntry.value === trigger.targetValue;
+        const wasReached = reachedState.get(event.id) ?? false;
+        reachedState.set(event.id, isReached);
+        return isReached && !wasReached;
       }
 
       default:
@@ -166,6 +189,31 @@ export class LogicEvaluator {
   }
 
   /**
+   * 画面外に完全に出たオブジェクトを反対側の画面外から再登場させる
+   * (再登場位置は進行方向と垂直な軸でランダム)
+   */
+  private static wrapAround(obj: RuntimeGameObject): void {
+    const W = 480;
+    const H = 270;
+    const halfW = obj.width / 2;
+    const halfH = obj.height / 2;
+
+    if (obj.y - halfH > H) {
+      obj.y = -halfH;
+      obj.x = halfW + Math.random() * (W - obj.width);
+    } else if (obj.y + halfH < 0) {
+      obj.y = H + halfH;
+      obj.x = halfW + Math.random() * (W - obj.width);
+    } else if (obj.x - halfW > W) {
+      obj.x = -halfW;
+      obj.y = halfH + Math.random() * (H - obj.height);
+    } else if (obj.x + halfW < 0) {
+      obj.x = W + halfW;
+      obj.y = halfH + Math.random() * (H - obj.height);
+    }
+  }
+
+  /**
    * アクションの逐次実行
    */
   private static executeActions(actions: Action[], ctx: EvaluatorContext): void {
@@ -180,6 +228,9 @@ export class LogicEvaluator {
             const rad = (movement.angleDeg * Math.PI) / 180;
             obj.x += Math.cos(rad) * movement.speed;
             obj.y += Math.sin(rad) * movement.speed;
+            if (movement.wrap) {
+              LogicEvaluator.wrapAround(obj);
+            }
           } else if (movement.moveType === "HOMING") {
             let targetX = ctx.input.x;
             let targetY = ctx.input.y;
@@ -244,6 +295,7 @@ export class LogicEvaluator {
           const obj = ctx.objects.get(act.targetObjectId);
           if (obj) {
             obj.currentFrameIndex = act.frameIndex;
+            obj.animationLocked = true;
           }
           break;
         }

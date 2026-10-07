@@ -3,7 +3,7 @@ import type { GameDefinition } from "./schemas/game.js";
 import { watermelonBashGame } from "./fixtures/watermelon-bash.js";
 import { trashSortingGame } from "./fixtures/trash-sorting.js";
 import { dodgeRockGame } from "./fixtures/dodge-rock.js";
-import { decompressGameFromUrlSafe } from "./serializer/index.js";
+import { parseGameFromHash } from "./serializer/index.js";
 import { GameEngine } from "./runtime/engine/game-engine.js";
 import type { GameState } from "./runtime/types.js";
 import { GameCanvas } from "./runtime/components/GameCanvas.js";
@@ -54,7 +54,7 @@ export const App: React.FC = () => {
     let initialGame = watermelonBashGame;
     if (hash && hash.length > 1) {
       try {
-        const decompressed = decompressGameFromUrlSafe(hash.startsWith("#") ? hash.slice(1) : hash);
+        const decompressed = parseGameFromHash(hash);
         if (decompressed) {
           initialGame = decompressed;
           if (decompressed.metadata.id.includes("trash")) setCurrentGameId("trash");
@@ -150,7 +150,7 @@ export const App: React.FC = () => {
       </header>
 
       {/* メインレイアウト */}
-      <main className="flex-1 max-w-7xl w-full mx-auto p-4 md:p-6 flex flex-col gap-6">
+      <main className="flex-1 max-w-[1440px] w-full mx-auto p-4 md:p-6 flex flex-col gap-6">
         {/* ゲームタイトル & 説明バナー */}
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-4 bg-slate-900/60 border border-slate-800 rounded-xl">
           <div className="flex flex-col gap-1">
@@ -176,9 +176,9 @@ export const App: React.FC = () => {
         </div>
 
         {/* ゲーム画面 & サイドコントロール */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          {/* 左側: ゲームCanvas (8 cols) */}
-          <div className="lg:col-span-8 flex flex-col items-center gap-3">
+        <div className="grid grid-cols-1 xl:grid-cols-[960px_minmax(0,1fr)] gap-6 items-start">
+          {/* 左側: ゲームCanvas (表示幅は480の倍数) */}
+          <div className="flex flex-col items-center gap-3">
             <GameCanvas engine={engine} />
             <div className="flex items-center justify-between w-full text-xs text-slate-400 px-1">
               <span>※ 画面内をクリックするとオーディオが安全にアンロックされます</span>
@@ -188,8 +188,8 @@ export const App: React.FC = () => {
             </div>
           </div>
 
-          {/* 右側: デバッグHUD & コントロールパネル (4 cols) */}
-          <div className="lg:col-span-4 flex flex-col gap-4">
+          {/* 右側: デバッグHUD & コントロールパネル */}
+          <div className="flex flex-col gap-4">
             <DebugHUD
               state={gameState}
               remainingTime={remainingTime}
