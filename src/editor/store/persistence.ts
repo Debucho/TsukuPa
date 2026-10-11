@@ -58,7 +58,10 @@ export function loadDraft(storage: KeyValueStorage): { game: GameDefinition; sav
   return { game, savedAt: typeof payload.savedAt === "number" ? payload.savedAt : 0 };
 }
 
-function isGameShaped(value: unknown): value is GameDefinition {
+/**
+ * ゲームデータとして最低限の形 (各配列・オブジェクト) を備えているか
+ */
+export function isGameShaped(value: unknown): value is GameDefinition {
   if (typeof value !== "object" || value === null) return false;
   const g = value as Record<string, unknown>;
   const assets = g.assets as Record<string, unknown> | undefined;

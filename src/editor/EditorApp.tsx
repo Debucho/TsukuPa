@@ -1,0 +1,253 @@
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import type { GameDefinition } from "../schemas/game.js";
+import { watermelonBashGame } from "../fixtures/watermelon-bash.js";
+import { trashSortingGame } from "../fixtures/trash-sorting.js";
+import { dodgeRockGame } from "../fixtures/dodge-rock.js";
+import { createEditorStore, createEmptyGame, type EditorStore } from "./store/store.js";
+import { EditorStoreContext, useEditorStore } from "./store/hooks.js";
+import { attachAutosave, loadDraft, type KeyValueStorage } from "./store/persistence.js";
+import type { ValidationIssue } from "./store/validation.js";
+import { EDITOR_TABS, selectionForPath, tabForPath, type EditorTab } from "./issueLocation.js";
+import { isTextInputTarget, matchShortcut } from "./shortcuts.js";
+import { buildShareUrl, exportFileName, parseGameJson, serializeGameJson } from "./io/gameFiles.js";
+import { EditorHeader, type MenuAction } from "./layout/EditorHeader.js";
+import { IssuePanel } from "./layout/IssuePanel.js";
+import { TabPlaceholder } from "./layout/TabPlaceholder.js";
+import { Dialog } from "./layout/Dialog.js";
+import { PlaytestOverlay } from "./playtest/PlaytestOverlay.js";
+
+const SAMPLES = {
+  watermelon: watermelonBashGame,
+  trash: trashSortingGame,
+  dodge: dodgeRockGame,
+} as const;
+
+interface EditorAppProps {
+  storage: KeyValueStorage;
+  /** プレイヤー画面へ切り替える */
+  onOpenPlayer: () => void;
+  /** 起動時に知らせたいこと (共有URLが読めなかった等) */
+  initialNotice?: string;
+}
+
+/**
+ * エディタ画面。保存済みの編集中ゲームがあれば復元し、なければスイカ割りのサンプルから始める
+ */
+export const EditorApp: React.FC<EditorAppProps> = ({ storage, onOpenPlayer, initialNotice }) => {
+  const [store] = useState<EditorStore>(() => {
+    const draft = loadDraft(storage);
+    const s = createEditorStore(draft?.game ?? watermelonBashGame);
+    if (draft) s.getState().markSaved(draft.savedAt);
+    return s;
+  });
+
+  useEffect(() => attachAutosave(store, storage), [store, storage]);
+
+  return (
+    <EditorStoreContext.Provider value={store}>
+      <EditorScreen store={store} onOpenPlayer={onOpenPlayer} initialNotice={initialNotice} />
+    </EditorStoreContext.Provider>
+  );
+};
+
+type PendingDialog =
+  | { kind: "replace"; title: string; game: GameDefinition }
+  | { kind: "share"; url: string }
+  | { kind: "notice"; title: string; message: string };
+
+const EditorScreen: React.FC<{ store: EditorStore; onOpenPlayer: () => void; initialNotice?: string }> = ({
+  store,
+  onOpenPlayer,
+  initialNotice,
+}) => {
+  const [tab, setTab] = useState<EditorTab>("settings");
+  const [playing, setPlaying] = useState<GameDefinition | null>(null);
+  const [dialog, setDialog] = useState<PendingDialog | null>(
+    initialNotice ? { kind: "notice", title: "お知らせ", message: initialNotice } : null
+  );
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const currentTitle = useEditorStore((s) => s.game.metadata.title);
+
+  // 取り消し・やり直しのキー操作 (テストプレイ中・ダイアログ表示中は無効)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (playing || dialog) return;
+      const shortcut = matchShortcut(e, isTextInputTarget(e.target));
+      if (!shortcut) return;
+      e.preventDefault();
+      store.getState()[shortcut]();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [store, playing, dialog]);
+
+  const askReplace = (title: string, game: GameDefinition) => setDialog({ kind: "replace", title, game });
+
+  const handleMenu = (action: MenuAction) => {
+    switch (action.type) {
+      case "new":
+        askReplace("新規作成", createEmptyGame());
+        break;
+      case "sample":
+        askReplace("サンプルを開く", SAMPLES[action.sample]);
+        break;
+      case "import":
+        fileInputRef.current?.click();
+        break;
+      case "export": {
+        const game = store.getState().game;
+        const blob = new Blob([serializeGameJson(game)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = exportFileName(game);
+        a.click();
+        URL.revokeObjectURL(url);
+        break;
+      }
+      case "player":
+        onOpenPlayer();
+        break;
+    }
+  };
+
+  const handleImportFile = async (file: File) => {
+    const result = parseGameJson(await file.text());
+    if (result.ok) {
+      askReplace(`「${file.name}」を読み込む`, result.game);
+    } else {
+      setDialog({ kind: "notice", title: "読み込めませんでした", message: result.error });
+    }
+  };
+
+  const handleShare = () => {
+    const url = buildShareUrl(store.getState().game, window.location.href);
+    if (url) setDialog({ kind: "share", url });
+  };
+
+  const handlePlaytest = () => {
+    const { game, issues } = store.getState();
+    if (issues.length === 0) setPlaying(game);
+  };
+
+  const handleJump = (issue: ValidationIssue) => {
+    setTab(tabForPath(issue.path));
+    store.getState().select(selectionForPath(store.getState().game, issue.path));
+  };
+
+  const closeDialog = useCallback(() => setDialog(null), []);
+  const closePlaytest = useCallback(() => setPlaying(null), []);
+
+  return (
+    <div className="flex min-h-screen flex-col bg-[#0b0e14] text-slate-100">
+      <EditorHeader onPlaytest={handlePlaytest} onShare={handleShare} onMenu={handleMenu} />
+
+      <div className="mx-auto grid w-full max-w-[1440px] flex-1 grid-cols-1 content-start gap-4 lg:content-stretch p-4 md:grid-cols-[176px_minmax(0,1fr)] lg:grid-cols-[176px_minmax(0,1fr)_300px] md:p-6">
+        <nav aria-label="編集する項目">
+          <ul className="flex gap-1.5 overflow-x-auto md:flex-col">
+            {EDITOR_TABS.map((t) => (
+              <li key={t.id}>
+                <button
+                  onClick={() => setTab(t.id)}
+                  aria-current={tab === t.id ? "page" : undefined}
+                  className={`w-full whitespace-nowrap rounded-lg px-3 py-2 text-left text-sm font-bold transition-colors ${
+                    tab === t.id
+                      ? "bg-blue-600/30 text-white ring-1 ring-blue-500"
+                      : "text-slate-300 hover:bg-slate-800 hover:text-white"
+                  }`}
+                >
+                  {t.label}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </nav>
+
+        <main className="min-w-0 rounded-xl border border-slate-800 bg-slate-900/60 p-5">
+          <TabPlaceholder tab={tab} />
+        </main>
+
+        <aside className="min-w-0 md:col-span-2 lg:col-span-1">
+          <IssuePanel onJump={handleJump} />
+        </aside>
+      </div>
+
+      <input
+        ref={fileInputRef}
+        id="import-json"
+        type="file"
+        accept="application/json,.json"
+        className="hidden"
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          e.target.value = "";
+          if (file) void handleImportFile(file);
+        }}
+      />
+
+      {playing && <PlaytestOverlay game={playing} onClose={closePlaytest} />}
+
+      {dialog?.kind === "replace" && (
+        <Dialog
+          title={dialog.title}
+          confirmLabel="置き換える"
+          danger
+          onConfirm={() => {
+            store.getState().loadGame(dialog.game);
+            setTab("settings");
+            setDialog(null);
+          }}
+          onCancel={closeDialog}
+        >
+          <p>
+            編集中のゲーム「{currentTitle}」を置き換えます。保存できるのは1本だけなので、元には戻せません。
+          </p>
+          <p className="mt-2 text-xs text-slate-400">残しておきたい場合は、先にメニューの「JSONを書き出す」で保存してください。</p>
+        </Dialog>
+      )}
+
+      {dialog?.kind === "share" && <ShareDialog url={dialog.url} onClose={closeDialog} />}
+
+      {dialog?.kind === "notice" && (
+        <Dialog title={dialog.title} onCancel={closeDialog}>
+          <p>{dialog.message}</p>
+        </Dialog>
+      )}
+    </div>
+  );
+};
+
+const ShareDialog: React.FC<{ url: string; onClose: () => void }> = ({ url, onClose }) => {
+  const [copied, setCopied] = useState<"idle" | "done" | "failed">("idle");
+  const inputRef = useRef<HTMLInputElement | null>(null);
+
+  const copy = () => {
+    navigator.clipboard
+      .writeText(url)
+      .then(() => setCopied("done"))
+      .catch(() => {
+        setCopied("failed");
+        inputRef.current?.select();
+      });
+  };
+
+  return (
+    <Dialog title="共有URL" confirmLabel={copied === "done" ? "コピーしました" : "コピー"} onConfirm={copy} onCancel={onClose} cancelLabel="閉じる">
+      <p>このURLを開くと、プレイヤー画面でこのゲームを遊べます。</p>
+      <label htmlFor="share-url" className="sr-only">
+        共有URL
+      </label>
+      <input
+        ref={inputRef}
+        id="share-url"
+        readOnly
+        value={url}
+        onFocus={(e) => e.currentTarget.select()}
+        className="mt-3 w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-2 font-mono text-xs text-slate-200"
+      />
+      <p className="mt-2 text-xs text-slate-400">
+        {copied === "failed" ? "自動でコピーできませんでした。選択された文字をコピーしてください。" : `${url.length.toLocaleString()}文字`}
+      </p>
+    </Dialog>
+  );
+};
