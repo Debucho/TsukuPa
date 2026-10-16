@@ -27,6 +27,7 @@
 | `docs/schema-changes.md` | 仕様書と実装の差分一覧。仕様書と実装が食い違うときは実装が正 |
 | `docs/STATUS.md` | **進捗管理の正**。フェーズの状態、完了内容、次のタスク |
 | `docs/compliance.md` | コンプライアンス判断の基準（著作権・商標、ライセンス、公開先規約、年齢適性） |
+| `docs/editor/*.md` | エディタの各モジュールの設計書 |
 | `メイドイン俺ライク 10秒ゲーム作成プラットフォーム コアデータ構造（JSONスキーマ）仕様書.md` | Phase 1 の当初仕様（背景資料） |
 | `メイドイン俺ライク 10秒ゲーム最小実行エンジン（ランタイム）仕様書.md` | Phase 2 の当初仕様（背景資料） |
 | `docs/slides.html` / `docs/slides-design-doc.md` | Phase 1 説明スライドとその構成設計（人間向け） |
@@ -61,8 +62,9 @@ src/
     input/        マウス入力 → 論理座標変換、ドラッグ、AABB判定
     audio/        Web Audio シンセ（SE合成、3トラックBGM）
     components/   React UI（GameCanvas, DebugHUD, ControlPanel, SlideModal）
-  App.tsx, main.tsx, index.css
-tests/            vitest（schema, serializer, fixtures, runtime）
+  editor/         エディタ（store: 編集データ管理、layout, fields: 入力欄の部品, tabs, stage, i18n: エラー文の日本語化, playtest）
+  App.tsx, Root.tsx, main.tsx, index.css
+tests/            vitest（schema, serializer, fixtures, runtime, editor-*）
 docs/             プロジェクト文書・Phase 1 スライド
 public/           静的配信ファイル（Phase 2 スライド）
 .claude/agents/   サブエージェント定義

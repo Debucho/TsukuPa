@@ -6,7 +6,20 @@ import { GameDefinitionSchema, type GameDefinition } from "../../schemas/game.js
 export interface ValidationIssue {
   /** ゲームデータ内のパス (例: ["objects", 0, "x"]) */
   path: (string | number)[];
+  /** スキーマのエラー文 (英語) */
   message: string;
+  /** エラーの種類 (Zod の issue code。日本語化に使う) */
+  code?: string;
+  /** 上限・下限の値 (文字数・数値・個数) */
+  limit?: number;
+  /** 上限・下限がその値を含むか */
+  inclusive?: boolean;
+  /** 対象の型 ("string" | "number" | "array" など) */
+  type?: string;
+  /** 型違いのとき、期待した型 ("integer" など) */
+  expected?: string;
+  /** スキーマ側が付けた追加情報 (参照切れの kind・refType・id など) */
+  params?: Record<string, unknown>;
 }
 
 /**
@@ -16,10 +29,23 @@ export interface ValidationIssue {
 export function validateGame(game: GameDefinition): ValidationIssue[] {
   const result = GameDefinitionSchema.safeParse(game);
   if (result.success) return [];
-  return result.error.issues.map((issue) => ({
-    path: issue.path,
-    message: issue.message,
-  }));
+  return result.error.issues.map((issue) => {
+    const out: ValidationIssue = { path: issue.path, message: issue.message, code: issue.code };
+    if (issue.code === "too_big") {
+      out.limit = Number(issue.maximum);
+      out.inclusive = issue.inclusive;
+      out.type = issue.type;
+    } else if (issue.code === "too_small") {
+      out.limit = Number(issue.minimum);
+      out.inclusive = issue.inclusive;
+      out.type = issue.type;
+    } else if (issue.code === "invalid_type") {
+      out.expected = issue.expected;
+    } else if (issue.code === "custom" && issue.params) {
+      out.params = issue.params;
+    }
+    return out;
+  });
 }
 
 /**
