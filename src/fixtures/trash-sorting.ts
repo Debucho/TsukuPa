@@ -26,7 +26,7 @@ const trashcanFrame = createPattern("0", [
 export const trashSortingGame: GameDefinition = {
   metadata: {
     id: "game_trash_sorting",
-    title: "分別ポイ捨てスロー！",
+    title: "ゴミ箱シュート！",
     author: "EcoMaster",
     description: "ゴミをドラッグしてゴミ箱へシュート！",
     timeLimitSeconds: 10,
