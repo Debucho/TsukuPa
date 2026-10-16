@@ -1,5 +1,100 @@
-# プロジェクト規約
+# メイドイン俺ライク — 10秒ゲーム作成プラットフォーム
+
+このファイルは、本リポジトリで作業するすべてのエージェント（メインエージェント・サブエージェント）が最初に読む入口です。
+
+## プロジェクト概要
+
+- **目的**: 直感的なGUI（リスト型／ノード型）で誰でもオリジナルの10秒ミニゲームを作成し、URLひとつで共有・プレイできるWebプラットフォームを作る。着想元はDSソフト『メイドイン俺』。
+- **実行形態**: Webブラウザ完結型SPA。バックエンドなし、静的ホスティングで運用費0円。
+- **公開方針**: 一般公開する予定。公開のタイミングはオーナーが判断する。
+- **対象年齢**: 全年齢向け。
+- **主要ターゲット**: ミニゲーム制作者、ドット絵・レトロゲーム愛好者、ゲームプログラミングの入門者。
+
+## 設計原則（守ること）
+
+1. **10秒サイクルの絶対維持**: 常に「10秒以内で完結するミニゲーム」を前提にする。複雑化・長尺化する機能は入れない。
+2. **単一JSONスキーマ至上主義**: リスト型UIとノード型UIを別々のデータで実装しない。`src/schemas` のゲーム定義JSONを唯一の正とし、UIはそのビューとして振る舞う。ノード座標などUI専用の情報は `editor` キーに分離する。
+3. **完全自己完結**: 外部画像・外部音声ファイルへのURL参照は禁止。スプライト・SE・BGMはすべてJSON内のパラメータで再現する。
+4. **サーバーレス・ゼロ運用コスト**: データ保存は LocalStorage と URL（lz-string 圧縮、`#game=...`）で完結させる。
+5. **全年齢向けの表現**: サンプルやUI文言は全年齢向けの表現にする。詳細な基準は `docs/compliance.md`。
+
+## ドキュメント地図と優先順位
+
+| ドキュメント | 内容 |
+|---|---|
+| `src/schemas/*.ts` | **ゲーム定義の正**。Zodスキーマと参照整合性バリデータ（`game.ts`） |
+| `docs/schema-changes.md` | 仕様書と実装の差分一覧。仕様書と実装が食い違うときは実装が正 |
+| `docs/STATUS.md` | **進捗管理の正**。フェーズの状態、完了内容、次のタスク |
+| `docs/compliance.md` | コンプライアンス判断の基準（著作権・商標、ライセンス、公開先規約、年齢適性） |
+| `メイドイン俺ライク 10秒ゲーム作成プラットフォーム コアデータ構造（JSONスキーマ）仕様書.md` | Phase 1 の当初仕様（背景資料） |
+| `メイドイン俺ライク 10秒ゲーム最小実行エンジン（ランタイム）仕様書.md` | Phase 2 の当初仕様（背景資料） |
+| `docs/slides.html` / `docs/slides-design-doc.md` | Phase 1 説明スライドとその構成設計（人間向け） |
+| `public/slides.html` | Phase 2 説明スライド。アプリ内の「スライド」ボタンから開く（人間向け） |
+
+- 食い違いがあるときの優先順位は「実装（`src/schemas`）＞ `docs/schema-changes.md` ＞ 当初仕様書」。
+- オーナーの Google Drive にも `ORE_00_STATUS.md` などのプロジェクト文書があるが、**リポジトリが正**で、Drive は写し。エージェントは Drive を前提にしない。
+
+## コマンド
+
+```bash
+npm ci              # 依存インストール
+npm run dev         # 開発サーバー (http://localhost:3000)
+npm run typecheck   # tsc --noEmit（型エラー0件を維持）
+npm test            # vitest run（全テスト成功を維持）
+npm run build       # 本番ビルド (dist/)
+```
+
+コードを変更したら、コミット前に `npm run typecheck` と `npm test` を通すこと。
+
+## ディレクトリ構成
+
+```
+src/
+  schemas/        Zodスキーマ（metadata, sprite, audio, counter, object, event, rules, editor, game）
+  types/          スキーマから抽出した型の再エクスポート
+  serializer/     JSON ⇔ コンパクトJSON ⇔ lz-string URL圧縮、#game= ハッシュの生成・復元
+  fixtures/       サンプルゲーム3種（スイカ割り連打／ゴミ分別ドラッグ／メテオ回避）
+  runtime/
+    engine/       ゲームループ（60FPS固定ステップ、ステート管理）とイベント評価器
+    graphics/     480×270 Canvas レンダラー
+    input/        マウス入力 → 論理座標変換、ドラッグ、AABB判定
+    audio/        Web Audio シンセ（SE合成、3トラックBGM）
+    components/   React UI（GameCanvas, DebugHUD, ControlPanel, SlideModal）
+  App.tsx, main.tsx, index.css
+tests/            vitest（schema, serializer, fixtures, runtime）
+docs/             プロジェクト文書・Phase 1 スライド
+public/           静的配信ファイル（Phase 2 スライド）
+.claude/agents/   サブエージェント定義
+```
+
+## 命名規則・コード規約
+
+- **言語**: TypeScript strict。UIは React + Tailwind CSS v4。
+- **ファイル名**: モジュールはケバブケース（`game-engine.ts`, `watermelon-bash.ts`）、Reactコンポーネントはパスカルケース（`DebugHUD.tsx`）。
+- **import**: 相対 import には `.js` 拡張子を付ける（`./schemas/game.js`）。
+- **スキーマ**: `XxxSchema` で定義し、型は `z.infer` で `Xxx` として export する。
+- **コメントとエラーメッセージ**: コメントは日本語、Zodのエラーメッセージは英語。
+- **ゲーム定義内のID**: 英数字・`_`・`-` のみ。プレフィックスは次のとおり。
+
+  | 対象 | プレフィックス | 例 |
+  |---|---|---|
+  | ゲーム | `game_` | `game_watermelon_bash` |
+  | スプライト | `spr_` | `spr_watermelon` |
+  | 効果音 | `se_` | `se_hit` |
+  | カウンタ | `cnt_` | `cnt_clicks` |
+  | オブジェクト | `obj_` | `obj_watermelon` |
+  | イベント | `ev_` | `ev_click_suika` |
+
+- **サンプルゲーム**: `src/fixtures/<kebab-name>.ts` に置き、`<camelName>Game` として export する。追加したら `src/fixtures/index.ts` と `tests/fixtures.test.ts` にも登録する。
+
+## サブエージェント体制（段階導入中）
+
+- メインエージェントが司令塔となり、役割ごとのサブエージェント（`.claude/agents/`）に作業を振り分ける。
+- 導入順は、コンプライアンス担当 → デザイン担当・実装担当・テスト担当（コンプライアンス担当の動作確認後）。
+- サブエージェントは、作業前にこの `CLAUDE.md` と `docs/STATUS.md` を読む。
+- 進捗に変化があったら `docs/STATUS.md` を更新する（Drive への反映はメインエージェントがオーナーの指示で行う）。
 
 ## 言語
+
 - コミットメッセージ（ファイル変更履歴）は日本語で書く。
 - プルリクエストのタイトルと本文は日本語で書く。
