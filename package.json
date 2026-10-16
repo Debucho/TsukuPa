@@ -1,7 +1,7 @@
 {
-  "name": "made-in-ore-like-core",
+  "name": "tsukupa",
   "version": "1.0.0",
-  "description": "Core data structure and JSON schema for Made-in-Ore-like 10-second microgame platform",
+  "description": "TsukuPa! - a browser-based platform for making and sharing 10-second microgames",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "scripts": {
@@ -15,19 +15,19 @@
   "keywords": [
     "microgame",
     "game-schema",
-    "wario-ware",
-    "made-in-ore",
     "zod",
     "typescript"
   ],
   "author": "debuc",
   "license": "MIT",
   "dependencies": {
+    "immer": "^10.2.0",
     "lucide-react": "^1.48.0",
     "lz-string": "^1.5.0",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
-    "zod": "^3.24.2"
+    "zod": "^3.24.2",
+    "zustand": "^5.0.15"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.3",

@@ -12,7 +12,7 @@ import { InputDispatcher } from "../input/input.js";
 import { LogicEvaluator, type EvaluatorContext } from "./evaluator.js";
 
 /**
- * メイドイン俺ライク 10秒ゲーム最小実行エンジン
+ * ツクパ 10秒ゲーム最小実行エンジン
  */
 export class GameEngine {
   private gameDef: GameDefinition | null = null;

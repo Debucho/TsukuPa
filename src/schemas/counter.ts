@@ -2,7 +2,7 @@ import { z } from "zod";
 
 /**
  * カウンタ定義スキーマ
- * メイドイン俺ライクなゲームにおけるスコア、HP、連打カウント等の状態保持用
+ * ツクパのゲームにおけるスコア、HP、連打カウント等の状態保持用
  */
 export const CounterSchema = z
   .object({

@@ -3,16 +3,25 @@ import type { GameDefinition } from "./schemas/game.js";
 import { watermelonBashGame } from "./fixtures/watermelon-bash.js";
 import { trashSortingGame } from "./fixtures/trash-sorting.js";
 import { dodgeRockGame } from "./fixtures/dodge-rock.js";
-import { parseGameFromHash } from "./serializer/index.js";
 import { GameEngine } from "./runtime/engine/game-engine.js";
 import type { GameState } from "./runtime/types.js";
 import { GameCanvas } from "./runtime/components/GameCanvas.js";
 import { DebugHUD } from "./runtime/components/DebugHUD.js";
 import { ControlPanel } from "./runtime/components/ControlPanel.js";
 import { SlideModal } from "./runtime/components/SlideModal.js";
-import { Gamepad2, Sparkles, Terminal } from "lucide-react";
+import { Gamepad2, PencilRuler, Sparkles, Terminal } from "lucide-react";
 
-export const App: React.FC = () => {
+interface AppProps {
+  /** 最初に表示するゲーム (共有URLから開いた場合など)。省略時はスイカ割り */
+  initialGame?: GameDefinition | null;
+  /** 表示中のゲームをエディタで編集する */
+  onEdit?: (game: GameDefinition) => void;
+}
+
+/**
+ * プレイヤー画面: サンプルや共有URLのゲームを遊ぶ
+ */
+export const App: React.FC<AppProps> = ({ initialGame = null, onEdit }) => {
   const engine = useMemo(() => new GameEngine(), []);
 
   const [currentGameId, setCurrentGameId] = useState<"watermelon" | "trash" | "dodge">("watermelon");
@@ -49,30 +58,18 @@ export const App: React.FC = () => {
       },
     });
 
-    // URLハッシュからの復元チェック
-    const hash = window.location.hash;
-    let initialGame = watermelonBashGame;
-    if (hash && hash.length > 1) {
-      try {
-        const decompressed = parseGameFromHash(hash);
-        if (decompressed) {
-          initialGame = decompressed;
-          if (decompressed.metadata.id.includes("trash")) setCurrentGameId("trash");
-          else if (decompressed.metadata.id.includes("dodge")) setCurrentGameId("dodge");
-        }
-      } catch (err) {
-        console.warn("Could not decompress game from hash:", err);
-      }
-    }
+    const startGame = initialGame ?? watermelonBashGame;
+    if (startGame.metadata.id.includes("trash")) setCurrentGameId("trash");
+    else if (startGame.metadata.id.includes("dodge")) setCurrentGameId("dodge");
 
-    setCurrentGameDef(initialGame);
-    engine.loadGame(initialGame);
+    setCurrentGameDef(startGame);
+    engine.loadGame(startGame);
     setCounters(engine.getCounters());
 
     return () => {
       engine.dispose();
     };
-  }, [engine]);
+  }, [engine, initialGame]);
 
   // サンプルゲーム切り替え
   const handleSelectGame = (id: "watermelon" | "trash" | "dodge") => {
@@ -127,7 +124,7 @@ export const App: React.FC = () => {
           </div>
           <div>
             <h1 className="text-base font-extrabold tracking-tight text-white flex items-center gap-2">
-              メイドイン俺ライク 10秒ゲーム最小実行エンジン
+              ツクパ 10秒ゲーム最小実行エンジン
               <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-300 border border-blue-400/40">
                 v1.0.0
               </span>
@@ -139,6 +136,15 @@ export const App: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-2.5">
+          {onEdit && (
+            <button
+              onClick={() => onEdit(currentGameDef)}
+              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-extrabold rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white transition-all shadow-md cursor-pointer"
+            >
+              <PencilRuler className="w-3.5 h-3.5" />
+              このゲームを編集
+            </button>
+          )}
           <button
             onClick={() => setIsSlideOpen(true)}
             className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-extrabold rounded-lg bg-[#011eb6] hover:bg-blue-600 text-white transition-all shadow-md shadow-blue-600/30 cursor-pointer"
@@ -221,7 +227,7 @@ export const App: React.FC = () => {
 
       {/* フッター */}
       <footer className="mt-auto py-4 px-6 text-center text-xs text-slate-500 border-t border-slate-800">
-        メイドイン俺ライク 10秒ゲーム最小実行エンジン (Phase 2 Runtime) | TypeScript + Vite + React + HTML5 Canvas + Web Audio API
+        ツクパ 10秒ゲーム最小実行エンジン (Phase 2 Runtime) | TypeScript + Vite + React + HTML5 Canvas + Web Audio API
       </footer>
 
       {/* 説明書スライドモーダル */}

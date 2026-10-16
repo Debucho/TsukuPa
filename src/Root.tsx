@@ -1,0 +1,87 @@
+import React, { useEffect, useState } from "react";
+import type { GameDefinition } from "./schemas/game.js";
+import { App } from "./App.js";
+import { EditorApp } from "./editor/EditorApp.js";
+import { Dialog } from "./editor/layout/Dialog.js";
+import { loadDraft, saveDraft, type KeyValueStorage } from "./editor/store/persistence.js";
+import { resolveInitialMode, type AppMode } from "./appMode.js";
+
+/** localStorage (使えない環境でも例外を外に出さない) */
+const browserStorage: KeyValueStorage = {
+  getItem: (key) => window.localStorage.getItem(key),
+  setItem: (key, value) => window.localStorage.setItem(key, value),
+};
+
+function clearHash(): void {
+  if (window.location.hash) {
+    window.history.replaceState(null, "", window.location.pathname + window.location.search);
+  }
+}
+
+/**
+ * プレイヤー画面とエディタの切り替え
+ * 共有URL (#game=...) ならプレイヤー画面、それ以外はエディタで起動する
+ */
+export const Root: React.FC = () => {
+  const [mode, setMode] = useState<AppMode>(() => resolveInitialMode(window.location.hash));
+  const [pendingEdit, setPendingEdit] = useState<{ game: GameDefinition; draftTitle: string } | null>(null);
+
+  // 同じタブで共有URLを開いた場合 (ハッシュだけ変わりページは再読み込みされない) もプレイヤー画面に切り替える
+  useEffect(() => {
+    const onHashChange = () => {
+      const next = resolveInitialMode(window.location.hash);
+      if (next.mode === "player") setMode(next);
+    };
+    window.addEventListener("hashchange", onHashChange);
+    return () => window.removeEventListener("hashchange", onHashChange);
+  }, []);
+
+  const openEditorWith = (game: GameDefinition) => {
+    saveDraft(browserStorage, game);
+    clearHash();
+    setPendingEdit(null);
+    setMode({ mode: "editor" });
+  };
+
+  const handleEdit = (game: GameDefinition) => {
+    const draft = loadDraft(browserStorage);
+    if (draft && JSON.stringify(draft.game) !== JSON.stringify(game)) {
+      // 保存できるのは1本だけなので、置き換える前に確認する
+      setPendingEdit({ game, draftTitle: draft.game.metadata.title });
+    } else {
+      openEditorWith(game);
+    }
+  };
+
+  if (mode.mode === "editor") {
+    return (
+      <EditorApp
+        storage={browserStorage}
+        initialNotice={mode.notice}
+        onOpenPlayer={() => {
+          clearHash();
+          setMode({ mode: "player", game: null });
+        }}
+      />
+    );
+  }
+
+  return (
+    <>
+      <App initialGame={mode.game} onEdit={handleEdit} />
+      {pendingEdit && (
+        <Dialog
+          title="このゲームを編集"
+          confirmLabel="置き換えて編集する"
+          danger
+          onConfirm={() => openEditorWith(pendingEdit.game)}
+          onCancel={() => setPendingEdit(null)}
+        >
+          <p>
+            エディタで編集中のゲーム「{pendingEdit.draftTitle}」を、このゲームで置き換えます。保存できるのは1本だけなので、元には戻せません。
+          </p>
+        </Dialog>
+      )}
+    </>
+  );
+};
