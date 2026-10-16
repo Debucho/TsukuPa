@@ -2,6 +2,7 @@ import { BaseGameDefinitionSchema, type GameDefinition } from "../../schemas/gam
 import type { EditorStore } from "./store.js";
 
 /** localStorage のキー */
+// 旧称のままにしている（変えると保存済みの編集データを読めなくなるため）
 export const AUTOSAVE_KEY = "made-in-ore-like:editor";
 /** 自動保存データの形式バージョン (形式を変えたら上げて、読み込み側で移行する) */
 export const AUTOSAVE_VERSION = 1;

@@ -124,7 +124,7 @@ export const App: React.FC<AppProps> = ({ initialGame = null, onEdit }) => {
           </div>
           <div>
             <h1 className="text-base font-extrabold tracking-tight text-white flex items-center gap-2">
-              メイドイン俺ライク 10秒ゲーム最小実行エンジン
+              ツクパ 10秒ゲーム最小実行エンジン
               <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-300 border border-blue-400/40">
                 v1.0.0
               </span>
@@ -227,7 +227,7 @@ export const App: React.FC<AppProps> = ({ initialGame = null, onEdit }) => {
 
       {/* フッター */}
       <footer className="mt-auto py-4 px-6 text-center text-xs text-slate-500 border-t border-slate-800">
-        メイドイン俺ライク 10秒ゲーム最小実行エンジン (Phase 2 Runtime) | TypeScript + Vite + React + HTML5 Canvas + Web Audio API
+        ツクパ 10秒ゲーム最小実行エンジン (Phase 2 Runtime) | TypeScript + Vite + React + HTML5 Canvas + Web Audio API
       </footer>
 
       {/* 説明書スライドモーダル */}
