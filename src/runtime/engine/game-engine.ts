@@ -8,7 +8,7 @@ import type {
 } from "../types.js";
 import { AudioSynthesizer } from "../audio/synth.js";
 import { PixelArtRenderer } from "../graphics/renderer.js";
-import { InputDispatcher } from "../input/input.js";
+import { collectDraggableObjectIds, InputDispatcher } from "../input/input.js";
 import { LogicEvaluator, type EvaluatorContext } from "./evaluator.js";
 
 /**
@@ -32,6 +32,8 @@ export class GameEngine {
 
   // 実体データ
   private objects: Map<string, RuntimeGameObject> = new Map();
+  /** ドラッグできるオブジェクトのID (DRAGGING / DROP のイベントの対象) */
+  private draggableIds: Set<string> = new Set();
   private counters: Map<string, { value: number; config: Counter }> = new Map();
 
   // デバッグ設定
@@ -82,6 +84,7 @@ export class GameEngine {
    */
   public loadGame(game: GameDefinition): void {
     this.gameDef = game;
+    this.draggableIds = collectDraggableObjectIds(game.events);
     this.totalSeconds = game.metadata.timeLimitSeconds ?? 10;
 
     // スプライトキャッシュ
@@ -288,7 +291,7 @@ export class GameEngine {
     if (!isPlaying) {
       this.input.cancelDrag(objectList);
     }
-    const inputState = this.input.updateFrame(isPlaying ? objectList : []);
+    const inputState = this.input.updateFrame(isPlaying ? objectList : [], this.draggableIds);
 
     // ドラッグ中のオブジェクトの座標を追従
     if (isPlaying && inputState.draggedObjectId) {
