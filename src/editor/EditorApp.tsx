@@ -18,6 +18,8 @@ import { ObjectsTab } from "./tabs/objects/ObjectsTab.js";
 import { LogicTab } from "./tabs/logic/LogicTab.js";
 import { Dialog } from "./layout/Dialog.js";
 import { PlaytestOverlay } from "./playtest/PlaytestOverlay.js";
+import { FieldHint } from "./fields/Fields.js";
+import { SHARE_DIALOG_NOTICE } from "./fields/notices.js";
 
 const SAMPLES = {
   watermelon: watermelonBashGame,
@@ -245,6 +247,7 @@ const ShareDialog: React.FC<{ url: string; onClose: () => void }> = ({ url, onCl
   return (
     <Dialog title="共有URL" confirmLabel={copied === "done" ? "コピーしました" : "コピー"} onConfirm={copy} onCancel={onClose} cancelLabel="閉じる">
       <p>このURLを開くと、プレイヤー画面でこのゲームを遊べます。</p>
+      <FieldHint>{SHARE_DIALOG_NOTICE}</FieldHint>
       <label htmlFor="share-url" className="sr-only">
         共有URL
       </label>
