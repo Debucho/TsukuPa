@@ -37,6 +37,7 @@
 |---|---|---|---|
 | ゲームステート | READY → PLAYING → CLEAR / FAIL → RESULT | `READY` / `PLAYING` / `CLEAR` / `FAIL` の4つ（RESULTは独立ステートにせず、CLEAR / FAIL 中に結果演出） | `src/runtime/types.ts` |
 | 共有URL | `#game=...` | `#game=...`。旧形式（ハッシュに圧縮データだけ）も読み込み可 | `src/serializer/codec.ts` |
+| ドラッグできるオブジェクト | ドラッグ中のオブジェクトの座標追従（対象の決まりは規定なし） | `DRAGGING` か `DROP` のイベントの対象になっているオブジェクトだけをドラッグできる。押した位置の前面のオブジェクトがドラッグできないときは、後ろのオブジェクトもつかまない（2026-10-22 変更。それまではどのオブジェクトもドラッグできた） | `src/runtime/input/input.ts`, `src/runtime/engine/game-engine.ts` |
 | サンプル名 | スイカ割り／ゴミ分別／メテオ回避 | スイカ割りクラッシュ！／ゴミ箱シュート！／メテオフォールサバイバル！ | `src/fixtures` |
 | メテオ回避の操作 | マウスが隕石に触れたらミス | プレイヤーオブジェクトがマウスに追従（`HOMING` の `MOUSE`）、その衝突でミス。岩3個が `wrap` で再落下 | `src/fixtures/dodge-rock.ts` |
 | 追加UI | サンプル切替、リプレイ、ポーズ、当たり判定表示 | ミュート、自動リプレイ、共有URLのコピー、JSON読み込みを追加 | `src/runtime/components/ControlPanel.tsx` |

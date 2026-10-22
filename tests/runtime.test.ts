@@ -286,3 +286,63 @@ describe("Spec conformance fixes", () => {
     expect(parseGameFromHash("#")).toBeNull();
   });
 });
+
+describe("ドラッグできるオブジェクト", () => {
+  const makeObj = (id: string, layer: number, x = 100, y = 100): RuntimeGameObject => ({
+    id,
+    name: id,
+    x,
+    y,
+    width: 32,
+    height: 32,
+    visible: true,
+    spriteId: "spr",
+    currentFrameIndex: 0,
+    frameTimer: 0,
+    scaleX: 1,
+    scaleY: 1,
+    localCounter: 0,
+    layer,
+    collider: { offsetX: 0, offsetY: 0, width: 32, height: 32, isTrigger: true },
+    isDragging: false,
+  });
+
+  /** 指定位置を押した1フレームを進め、ドラッグを始めたオブジェクトのIDを返す */
+  async function pressAt(objects: RuntimeGameObject[], draggable: ReadonlySet<string> | undefined, x = 100, y = 100) {
+    const { InputDispatcher } = await import("../src/runtime/input/input.js");
+    const input = new InputDispatcher() as unknown as {
+      pendingPointerX: number;
+      pendingPointerY: number;
+      pendingDown: boolean;
+      updateFrame: (o: RuntimeGameObject[], d?: ReadonlySet<string>) => InputState;
+    };
+    input.pendingPointerX = x;
+    input.pendingPointerY = y;
+    input.pendingDown = true;
+    return input.updateFrame(objects, draggable).draggedObjectId;
+  }
+
+  it("DRAGGING か DROP のイベントの対象だけをドラッグできるものとして集める", async () => {
+    const { collectDraggableObjectIds } = await import("../src/runtime/input/input.js");
+    expect([...collectDraggableObjectIds(trashSortingGame.events)]).toEqual(["obj_trash"]);
+    expect([...collectDraggableObjectIds(watermelonBashGame.events)]).toEqual([]);
+    expect([...collectDraggableObjectIds(dodgeRockGame.events)]).toEqual([]);
+  });
+
+  it("ドラッグできないオブジェクトは押してもつかまない", async () => {
+    const obj = makeObj("obj_a", 10);
+    expect(await pressAt([obj], new Set())).toBeNull();
+    expect(obj.isDragging).toBe(false);
+    expect(await pressAt([obj], new Set(["obj_a"]))).toBe("obj_a");
+  });
+
+  it("前面のオブジェクトがドラッグできないなら、後ろのドラッグできるオブジェクトもつかまない", async () => {
+    const back = makeObj("obj_back", 10);
+    const front = makeObj("obj_front", 20);
+    expect(await pressAt([back, front], new Set(["obj_back"]))).toBeNull();
+  });
+
+  it("一覧を渡さないときは従来どおりどれでもつかむ", async () => {
+    expect(await pressAt([makeObj("obj_a", 10)], undefined)).toBe("obj_a");
+  });
+});

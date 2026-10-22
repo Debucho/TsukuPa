@@ -1,5 +1,21 @@
 import type { AABB, InputState, RuntimeGameObject } from "../types.js";
+import type { GameEvent } from "../../schemas/event.js";
 import { PixelArtRenderer } from "../graphics/renderer.js";
+
+/**
+ * ドラッグできるオブジェクトのID一覧
+ * 「ドラッグしている間 (DRAGGING)」か「ドロップしたとき (DROP)」のイベントで対象になっているオブジェクトだけを
+ * ドラッグできるようにする (それ以外は押したまま動かしても動かない)
+ */
+export function collectDraggableObjectIds(events: readonly GameEvent[]): Set<string> {
+  const ids = new Set<string>();
+  for (const ev of events) {
+    if ((ev.trigger.type === "DRAGGING" || ev.trigger.type === "DROP") && ev.targetObjectId) {
+      ids.add(ev.targetObjectId);
+    }
+  }
+  return ids;
+}
 
 /**
  * マウス/タッチ入力ディスパッチャー
@@ -123,8 +139,10 @@ export class InputDispatcher {
 
   /**
    * フレーム先頭で入力を更新
+   * draggableIds を渡すと、押したオブジェクト (前面優先) がその中にあるときだけドラッグを始める
+   * 省略時はどのオブジェクトもドラッグできる
    */
-  public updateFrame(objects: RuntimeGameObject[]): InputState {
+  public updateFrame(objects: RuntimeGameObject[], draggableIds?: ReadonlySet<string>): InputState {
     this.state.x = this.pendingPointerX;
     this.state.y = this.pendingPointerY;
 
@@ -143,7 +161,8 @@ export class InputDispatcher {
     // ドラッグ開始判定 (MouseDown時、レイヤー上位のオブジェクトを優先キャプチャ)
     if (this.state.downThisFrame && !this.state.draggedObjectId) {
       const topHit = this.findObjectAtPoint(objects, this.state.x, this.state.y);
-      if (topHit) {
+      // 前面のオブジェクトがドラッグできないなら、後ろのオブジェクトもつかまない
+      if (topHit && (!draggableIds || draggableIds.has(topHit.id))) {
         this.state.draggedObjectId = topHit.id;
         this.state.dragOffsetX = topHit.x - this.state.x;
         this.state.dragOffsetY = topHit.y - this.state.y;
