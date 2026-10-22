@@ -10,6 +10,7 @@ import {
   SelectField,
   TextField,
   useFieldIssues,
+  withMissing,
 } from "../../fields/Fields.js";
 import { AUTHOR_NOTICE, SHARE_NOTICE } from "../../fields/notices.js";
 
@@ -236,9 +237,3 @@ export const SettingsTab: React.FC = () => {
     </div>
   );
 };
-
-/** 選択中の値が一覧にない (参照切れ) ときも、その値を選択肢に残してエラーが見えるようにする */
-function withMissing(options: { value: string; label: string }[], value: string | undefined) {
-  if (value === undefined || options.some((o) => o.value === value)) return options;
-  return [...options, { value, label: `（見つかりません：${value}）` }];
-}

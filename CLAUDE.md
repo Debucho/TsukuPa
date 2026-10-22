@@ -62,7 +62,7 @@ src/
     input/        マウス入力 → 論理座標変換、ドラッグ、AABB判定
     audio/        Web Audio シンセ（SE合成、3トラックBGM）
     components/   React UI（GameCanvas, DebugHUD, ControlPanel, SlideModal）
-  editor/         エディタ（store: 編集データ管理、layout, fields: 入力欄の部品, tabs, stage, i18n: エラー文の日本語化, playtest）
+  editor/         エディタ（store: 編集データ管理、layout, fields: 入力欄の部品, tabs, stage, logic: イベントの既定値・ひな形・文での表示, i18n: エラー文の日本語化, playtest）
   App.tsx, Root.tsx, main.tsx, index.css
 tests/            vitest（schema, serializer, fixtures, runtime, editor-*）
 docs/             プロジェクト文書・Phase 1 スライド

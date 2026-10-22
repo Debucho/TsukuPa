@@ -4,6 +4,7 @@ import type { Counter } from "../../schemas/counter.js";
 import type { GameEvent } from "../../schemas/event.js";
 import type { Sprite } from "../../schemas/sprite.js";
 import type { SoundEffect } from "../../schemas/audio.js";
+import { createCustomEvent } from "../logic/defaults.js";
 
 /**
  * エディタから追加・変更・削除できるコレクションの種類
@@ -104,14 +105,8 @@ export function createDefaultItem<K extends CollectionKey>(
       return counter as CollectionItem<K>;
     }
     case "events": {
-      const event: GameEvent = {
-        id,
-        name: "新しいイベント",
-        targetObjectId: null,
-        trigger: { type: "GAME_START" },
-        conditions: [],
-        actions: [{ type: "GAME_CLEAR" }],
-      };
+      // 「カスタム」と同じ「クリックしたとき → 隠す」(いきなりクリアにならないように)
+      const event: GameEvent = createCustomEvent(id, game, null);
       return event as CollectionItem<K>;
     }
     case "sprites": {

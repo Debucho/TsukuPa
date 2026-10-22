@@ -36,12 +36,45 @@ const FIELD_LABELS: Record<string, string> = {
   "counters.*.min": "最小値",
   "counters.*.max": "最大値",
   events: "イベント",
+  "events.*.id": "ID",
+  "events.*.name": "名前",
+  "events.*.targetObjectId": "対象",
+  "events.*.trigger.withObjectId": "相手",
+  "events.*.trigger.counterId": "カウンタ",
+  "events.*.trigger.targetValue": "目標値",
+  "events.*.conditions.*.counterId": "カウンタ",
+  "events.*.conditions.*.objectId": "オブジェクト",
+  "events.*.conditions.*.value": "値",
+  "events.*.actions": "動作",
+  "events.*.actions.*.targetObjectId": "対象",
+  "events.*.actions.*.soundId": "効果音",
+  "events.*.actions.*.counterId": "カウンタ",
+  "events.*.actions.*.value": "値",
+  "events.*.actions.*.frameIndex": "コマ",
+  "events.*.actions.*.scaleX": "横の倍率",
+  "events.*.actions.*.scaleY": "縦の倍率",
+  "events.*.actions.*.message": "メッセージ",
+  "events.*.actions.*.movement.speed": "速さ",
+  "events.*.actions.*.movement.angleDeg": "向きの角度",
+  "events.*.actions.*.movement.targetId": "追いかける相手",
   "assets.sprites": "スプライト",
   "assets.soundEffects": "効果音",
 };
 
 /** ほかの項目を選ぶ欄 (空のときは「選んでください」と出す) */
-const SELECT_FIELDS = new Set(["objects.*.spriteId", "rules.timeUpRule.counterId"]);
+const SELECT_FIELDS = new Set([
+  "objects.*.spriteId",
+  "rules.timeUpRule.counterId",
+  "events.*.targetObjectId",
+  "events.*.trigger.withObjectId",
+  "events.*.trigger.counterId",
+  "events.*.conditions.*.counterId",
+  "events.*.conditions.*.objectId",
+  "events.*.actions.*.targetObjectId",
+  "events.*.actions.*.soundId",
+  "events.*.actions.*.counterId",
+  "events.*.actions.*.movement.targetId",
+]);
 
 /** 参照先の種類 → 名前 */
 const REF_LABELS: Record<string, string> = {
@@ -63,13 +96,14 @@ export function fieldKey(path: readonly (string | number)[]): string {
 export function issueMessage(issue: ValidationIssue): string {
   // 参照切れ (スキーマが params で種類と対象を渡す)
   const params = issue.params;
-  if (params && params.kind === "missingRef") {
-    const ref = REF_LABELS[String(params.refType)] ?? "参照先";
-    return `${ref}「${String(params.id)}」が見つかりません`;
-  }
-
   const key = fieldKey(issue.path);
   const label = FIELD_LABELS[key];
+  if (params && params.kind === "missingRef") {
+    const ref = REF_LABELS[String(params.refType)] ?? "参照先";
+    // 空欄 (まだ選んでいない) のときは「選んでください」
+    if (String(params.id) === "") return `${label ?? ref}を選んでください`;
+    return `${ref}「${String(params.id)}」が見つかりません`;
+  }
 
   // スキーマの refine で項目を決め打ちしているもの
   if (issue.code === "custom") {

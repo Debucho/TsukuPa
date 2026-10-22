@@ -4,13 +4,9 @@ import type { EditorTab } from "../issueLocation.js";
 import { useEditorStore } from "../store/hooks.js";
 
 /** まだ中身のないタブ */
-export type PlaceholderTab = Exclude<EditorTab, "settings" | "objects">;
+export type PlaceholderTab = Exclude<EditorTab, "settings" | "objects" | "logic">;
 
 const PLANNED: Record<PlaceholderTab, { title: string; items: string[] }> = {
-  logic: {
-    title: "ロジック",
-    items: ["きっかけ（クリック・衝突など）", "条件（カウンタの値など）", "動作（移動・効果音・クリアなど）"],
-  },
   sprites: {
     title: "ドット絵",
     items: ["32×32のお絵かき", "16色パレット", "最大4コマのアニメーション"],
@@ -29,7 +25,6 @@ export const TabPlaceholder: React.FC<{ tab: PlaceholderTab }> = ({ tab }) => {
   const plan = PLANNED[tab];
 
   const counts: Record<PlaceholderTab, string> = {
-    logic: `イベント ${game.events.length}件`,
     sprites: `スプライト ${game.assets.sprites.length}個`,
     sound: `効果音 ${game.assets.soundEffects.length}個 / BGM「${game.assets.bgm.title}」`,
   };
