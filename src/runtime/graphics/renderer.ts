@@ -1,5 +1,6 @@
-import type { Sprite, SpriteFrameData } from "../../schemas/sprite.js";
+import type { Sprite } from "../../schemas/sprite.js";
 import type { AABB, DebugConfig, GameState, RuntimeGameObject } from "../types.js";
+import { createFrameCanvas } from "./sprite-texture.js";
 
 /**
  * 内部解像度 480x270 ピクセルアートレンダラー
@@ -55,71 +56,10 @@ export class PixelArtRenderer {
     sprites.forEach((sprite) => {
       sprite.frames.forEach((frameData, frameIdx) => {
         const key = `${sprite.id}_${frameIdx}`;
-        const canvas = this.createFrameTexture(frameData, sprite.palette, sprite.width, sprite.height);
+        const canvas = createFrameCanvas(frameData, sprite.palette, sprite.width, sprite.height);
         this.textureCache.set(key, canvas);
       });
     });
-  }
-
-  /**
-   * 1フレームのピクセル配列から32x32オフスクリーンCanvasテクスチャを生成
-   */
-  private createFrameTexture(
-    frameData: SpriteFrameData,
-    palette: string[],
-    width = 32,
-    height = 32
-  ): HTMLCanvasElement {
-    const canvas = document.createElement("canvas");
-    canvas.width = width;
-    canvas.height = height;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return canvas;
-
-    const imgData = ctx.createImageData(width, height);
-    const data = imgData.data;
-
-    // パレットカラーをRGBAにパース
-    const parsedPalette = palette.map((hex) => {
-      let c = hex.replace("#", "");
-      if (c.length === 3) {
-        c = c.split("").map((x) => x + x).join("") + "ff";
-      } else if (c.length === 4) {
-        c = c.split("").map((x) => x + x).join("");
-      } else if (c.length === 6) {
-        c = c + "ff";
-      }
-      const num = parseInt(c, 16);
-      return {
-        r: (num >> 24) & 255,
-        g: (num >> 16) & 255,
-        b: (num >> 8) & 255,
-        a: num & 255,
-      };
-    });
-
-    const isString = typeof frameData === "string";
-    const totalPixels = width * height;
-
-    for (let i = 0; i < totalPixels; i++) {
-      let colorIndex = 0;
-      if (isString) {
-        const char = (frameData as string)[i] || "0";
-        colorIndex = parseInt(char, 16);
-      } else {
-        colorIndex = (frameData as number[])[i] || 0;
-      }
-
-      const color = parsedPalette[colorIndex] || { r: 0, g: 0, b: 0, a: 0 };
-      const offset = i * 4;
-      data[offset] = color.r;
-      data[offset + 1] = color.g;
-      data[offset + 2] = color.b;
-      data[offset + 3] = color.a;
-    }
-
-    ctx.putImageData(imgData, 0, 0);
-    return canvas;
   }
 
   /**

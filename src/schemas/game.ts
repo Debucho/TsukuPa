@@ -50,6 +50,15 @@ export const BaseGameDefinitionSchema = z.object({
 export type BaseGameDefinition = z.infer<typeof BaseGameDefinitionSchema>;
 
 /**
+ * 参照切れエラーに付ける、機械が読める情報 (エディタのエラー文の日本語化に使う)
+ */
+export interface MissingRefParams {
+  kind: "missingRef";
+  refType: "sprite" | "soundEffect" | "counter" | "object";
+  id: string;
+}
+
+/**
  * 参照整合性およびビジネスルールのカスタム検証ロジック
  */
 export function validateGameReferences(
@@ -58,16 +67,22 @@ export function validateGameReferences(
 ): { valid: boolean; errors: string[] } {
   const errors: string[] = [];
 
-  const addError = (path: (string | number)[], message: string) => {
+  const addError = (path: (string | number)[], message: string, params?: MissingRefParams) => {
     errors.push(`${path.join(".")}: ${message}`);
     if (ctx) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path,
         message,
+        ...(params ? { params } : {}),
       });
     }
   };
+  const missing = (refType: MissingRefParams["refType"], id: string): MissingRefParams => ({
+    kind: "missingRef",
+    refType,
+    id,
+  });
 
   // 1. ID重複チェック
   const spriteIds = new Set<string>();
@@ -115,7 +130,8 @@ export function validateGameReferences(
     if (!spriteIds.has(obj.spriteId)) {
       addError(
         ["objects", idx, "spriteId"],
-        `Referenced sprite ID '${obj.spriteId}' does not exist in assets.sprites`
+        `Referenced sprite ID '${obj.spriteId}' does not exist in assets.sprites`,
+        missing("sprite", obj.spriteId)
       );
     }
   });
@@ -126,7 +142,8 @@ export function validateGameReferences(
     if (ev.targetObjectId !== null && !objectIds.has(ev.targetObjectId)) {
       addError(
         ["events", evIdx, "targetObjectId"],
-        `Referenced target object ID '${ev.targetObjectId}' does not exist in objects`
+        `Referenced target object ID '${ev.targetObjectId}' does not exist in objects`,
+        missing("object", ev.targetObjectId)
       );
     }
 
@@ -135,14 +152,16 @@ export function validateGameReferences(
       if (!objectIds.has(ev.trigger.withObjectId)) {
         addError(
           ["events", evIdx, "trigger", "withObjectId"],
-          `Trigger '${ev.trigger.type}' references non-existent object ID '${ev.trigger.withObjectId}'`
+          `Trigger '${ev.trigger.type}' references non-existent object ID '${ev.trigger.withObjectId}'`,
+          missing("object", ev.trigger.withObjectId)
         );
       }
     } else if (ev.trigger.type === "COUNTER_REACHED") {
       if (!counterIds.has(ev.trigger.counterId)) {
         addError(
           ["events", evIdx, "trigger", "counterId"],
-          `Trigger 'COUNTER_REACHED' references non-existent counter ID '${ev.trigger.counterId}'`
+          `Trigger 'COUNTER_REACHED' references non-existent counter ID '${ev.trigger.counterId}'`,
+          missing("counter", ev.trigger.counterId)
         );
       }
     }
@@ -153,14 +172,16 @@ export function validateGameReferences(
         if (!counterIds.has(cond.counterId)) {
           addError(
             ["events", evIdx, "conditions", condIdx, "counterId"],
-            `Condition 'COUNTER_CHECK' references non-existent counter ID '${cond.counterId}'`
+            `Condition 'COUNTER_CHECK' references non-existent counter ID '${cond.counterId}'`,
+            missing("counter", cond.counterId)
           );
         }
       } else if (cond.type === "OBJECT_STATE" || cond.type === "OBJECT_POSITION") {
         if (!objectIds.has(cond.objectId)) {
           addError(
             ["events", evIdx, "conditions", condIdx, "objectId"],
-            `Condition '${cond.type}' references non-existent object ID '${cond.objectId}'`
+            `Condition '${cond.type}' references non-existent object ID '${cond.objectId}'`,
+            missing("object", cond.objectId)
           );
         }
       }
@@ -172,14 +193,16 @@ export function validateGameReferences(
         if (!objectIds.has(act.targetObjectId)) {
           addError(
             ["events", evIdx, "actions", actIdx, "targetObjectId"],
-            `Action 'MOVE' references non-existent object ID '${act.targetObjectId}'`
+            `Action 'MOVE' references non-existent object ID '${act.targetObjectId}'`,
+            missing("object", act.targetObjectId)
           );
         }
         if (act.movement.moveType === "HOMING") {
           if (act.movement.targetId !== "MOUSE" && !objectIds.has(act.movement.targetId)) {
             addError(
               ["events", evIdx, "actions", actIdx, "movement", "targetId"],
-              `Homing move references non-existent target ID '${act.movement.targetId}'`
+              `Homing move references non-existent target ID '${act.movement.targetId}'`,
+              missing("object", act.movement.targetId)
             );
           }
         }
@@ -191,21 +214,24 @@ export function validateGameReferences(
         if (!objectIds.has(act.targetObjectId)) {
           addError(
             ["events", evIdx, "actions", actIdx, "targetObjectId"],
-            `Action '${act.type}' references non-existent object ID '${act.targetObjectId}'`
+            `Action '${act.type}' references non-existent object ID '${act.targetObjectId}'`,
+            missing("object", act.targetObjectId)
           );
         }
       } else if (act.type === "PLAY_SE") {
         if (!seIds.has(act.soundId)) {
           addError(
             ["events", evIdx, "actions", actIdx, "soundId"],
-            `Action 'PLAY_SE' references non-existent sound ID '${act.soundId}'`
+            `Action 'PLAY_SE' references non-existent sound ID '${act.soundId}'`,
+            missing("soundEffect", act.soundId)
           );
         }
       } else if (act.type === "MODIFY_COUNTER") {
         if (!counterIds.has(act.counterId)) {
           addError(
             ["events", evIdx, "actions", actIdx, "counterId"],
-            `Action 'MODIFY_COUNTER' references non-existent counter ID '${act.counterId}'`
+            `Action 'MODIFY_COUNTER' references non-existent counter ID '${act.counterId}'`,
+            missing("counter", act.counterId)
           );
         }
       }
@@ -217,20 +243,23 @@ export function validateGameReferences(
     if (!counterIds.has(game.rules.timeUpRule.counterId)) {
       addError(
         ["rules", "timeUpRule", "counterId"],
-        `Rule 'COUNTER_CHECK' references non-existent counter ID '${game.rules.timeUpRule.counterId}'`
+        `Rule 'COUNTER_CHECK' references non-existent counter ID '${game.rules.timeUpRule.counterId}'`,
+        missing("counter", game.rules.timeUpRule.counterId)
       );
     }
   }
   if (game.rules.clearSoundId && !seIds.has(game.rules.clearSoundId)) {
     addError(
       ["rules", "clearSoundId"],
-      `Clear sound references non-existent sound ID '${game.rules.clearSoundId}'`
+      `Clear sound references non-existent sound ID '${game.rules.clearSoundId}'`,
+      missing("soundEffect", game.rules.clearSoundId)
     );
   }
   if (game.rules.failSoundId && !seIds.has(game.rules.failSoundId)) {
     addError(
       ["rules", "failSoundId"],
-      `Fail sound references non-existent sound ID '${game.rules.failSoundId}'`
+      `Fail sound references non-existent sound ID '${game.rules.failSoundId}'`,
+      missing("soundEffect", game.rules.failSoundId)
     );
   }
 

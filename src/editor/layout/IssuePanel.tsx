@@ -3,6 +3,7 @@ import { AlertTriangle, CheckCircle2 } from "lucide-react";
 import { useEditorStore } from "../store/hooks.js";
 import type { ValidationIssue } from "../store/validation.js";
 import { describeIssueLocation } from "../issueLocation.js";
+import { issueMessage } from "../i18n/issueMessages.js";
 
 interface IssuePanelProps {
   onJump: (issue: ValidationIssue) => void;
@@ -49,7 +50,7 @@ export const IssuePanel: React.FC<IssuePanelProps> = ({ onJump }) => {
                   <span className="text-xs font-bold text-rose-200">
                     {describeIssueLocation(game, issue.path)}
                   </span>
-                  <span className="break-words text-[11px] leading-snug text-slate-300">{issue.message}</span>
+                  <span className="break-words text-[11px] leading-snug text-slate-300">{issueMessage(issue)}</span>
                 </span>
               </button>
             </li>

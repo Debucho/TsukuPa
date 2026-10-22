@@ -3,15 +3,10 @@ import { Construction } from "lucide-react";
 import type { EditorTab } from "../issueLocation.js";
 import { useEditorStore } from "../store/hooks.js";
 
-const PLANNED: Record<EditorTab, { title: string; items: string[] }> = {
-  settings: {
-    title: "基本設定",
-    items: ["タイトル・作者・説明", "制限時間・背景色", "指示文と勝敗ルール"],
-  },
-  objects: {
-    title: "オブジェクトとカウンタ",
-    items: ["ステージ上でドラッグして配置", "サイズ・当たり判定・表示順", "カウンタの追加と初期値"],
-  },
+/** まだ中身のないタブ */
+export type PlaceholderTab = Exclude<EditorTab, "settings" | "objects">;
+
+const PLANNED: Record<PlaceholderTab, { title: string; items: string[] }> = {
   logic: {
     title: "ロジック",
     items: ["きっかけ（クリック・衝突など）", "条件（カウンタの値など）", "動作（移動・効果音・クリアなど）"],
@@ -29,13 +24,11 @@ const PLANNED: Record<EditorTab, { title: string; items: string[] }> = {
 /**
  * まだ中身のないタブの案内。現在のデータ件数と、今後できるようになることを示す
  */
-export const TabPlaceholder: React.FC<{ tab: EditorTab }> = ({ tab }) => {
+export const TabPlaceholder: React.FC<{ tab: PlaceholderTab }> = ({ tab }) => {
   const game = useEditorStore((s) => s.game);
   const plan = PLANNED[tab];
 
-  const counts: Record<EditorTab, string> = {
-    settings: `「${game.metadata.title}」 / 制限時間 ${game.metadata.timeLimitSeconds}秒`,
-    objects: `オブジェクト ${game.objects.length}個 / カウンタ ${game.counters.length}個`,
+  const counts: Record<PlaceholderTab, string> = {
     logic: `イベント ${game.events.length}件`,
     sprites: `スプライト ${game.assets.sprites.length}個`,
     sound: `効果音 ${game.assets.soundEffects.length}個 / BGM「${game.assets.bgm.title}」`,
