@@ -319,11 +319,11 @@ export const CheckField: React.FC<CheckFieldProps> = ({ label, checked, onChange
   );
 };
 
-/** HEX カラーとして色選択欄に渡せるか (#RRGGBB のみ) */
-function toColorInputValue(hex: string): string {
-  if (/^#[0-9a-fA-F]{6}$/.test(hex)) return hex.toLowerCase();
-  if (/^#[0-9a-fA-F]{3}$/.test(hex)) {
-    return `#${hex.slice(1).split("").map((c) => c + c).join("")}`.toLowerCase();
+/** HEX カラー → 色選択欄に渡せる #RRGGBB (透明度の桁は捨てる。読めなければ黒) */
+export function toColorInputValue(hex: string): string {
+  if (/^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$/.test(hex)) return hex.slice(0, 7).toLowerCase();
+  if (/^#[0-9a-fA-F]{3}[0-9a-fA-F]?$/.test(hex)) {
+    return `#${hex.slice(1, 4).split("").map((c) => c + c).join("")}`.toLowerCase();
   }
   return "#000000";
 }

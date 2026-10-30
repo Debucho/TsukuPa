@@ -11,6 +11,8 @@ interface ObjectInspectorProps {
   spriteImages: Map<string, string>;
   linkCollider: boolean;
   onLinkColliderChange: (value: boolean) => void;
+  /** ドット絵タブに移って、このスプライトを編集する */
+  onEditSprite: (spriteId: string) => void;
 }
 
 /**
@@ -23,6 +25,7 @@ export const ObjectInspector: React.FC<ObjectInspectorProps> = ({
   spriteImages,
   linkCollider,
   onLinkColliderChange,
+  onEditSprite,
 }) => {
   const updateItem = useEditorStore((s) => s.updateItem);
   const endCoalesce = useEditorStore((s) => s.endCoalesce);
@@ -87,9 +90,19 @@ export const ObjectInspector: React.FC<ObjectInspectorProps> = ({
       <CheckField label="最初から表示する" checked={object.visible} onChange={(v) => set({ visible: v })} />
 
       <div className="flex flex-col">
-        <span id={`sprite-label-${object.id}`} className="mb-1 text-xs font-bold text-slate-300">
-          スプライト
-        </span>
+        <div className="mb-1 flex items-center justify-between gap-2">
+          <span id={`sprite-label-${object.id}`} className="text-xs font-bold text-slate-300">
+            スプライト
+          </span>
+          {spriteKnown && (
+            <button
+              onClick={() => onEditSprite(object.spriteId)}
+              className="rounded-md border border-slate-700 bg-slate-800 px-2 py-0.5 text-[11px] font-bold text-slate-200 hover:bg-slate-700"
+            >
+              このスプライトを編集
+            </button>
+          )}
+        </div>
         <div role="radiogroup" aria-labelledby={`sprite-label-${object.id}`} className="flex flex-wrap gap-1.5">
           {sprites.map((sprite) => {
             const checked = sprite.id === object.spriteId;

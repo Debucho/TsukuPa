@@ -58,6 +58,10 @@ const FIELD_LABELS: Record<string, string> = {
   "events.*.actions.*.movement.angleDeg": "向きの角度",
   "events.*.actions.*.movement.targetId": "追いかける相手",
   "assets.sprites": "スプライト",
+  "assets.sprites.*.name": "名前",
+  "assets.sprites.*.palette.*": "色",
+  "assets.sprites.*.frames": "コマ",
+  "assets.sprites.*.frameRate": "再生速度",
   "assets.soundEffects": "効果音",
 };
 
@@ -145,6 +149,7 @@ export function issueMessage(issue: ValidationIssue): string {
       break;
     case "invalid_string":
       if (key === "metadata.backgroundColor") return "背景色は #RRGGBB の形で入力してください";
+      if (key === "assets.sprites.*.palette.*") return "色は #RRGGBB の形で入力してください";
       if (key.endsWith(".id")) return "IDに使えるのは英数字・_・- だけです";
       return `${label}の形式が正しくありません`;
   }

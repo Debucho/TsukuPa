@@ -126,6 +126,7 @@
 | オブジェクト名 | オブジェクト1、オブジェクト2…（追加した順の番号） | `src/editor/tabs/objects/objectActions.ts` |
 | カウンタ名 | カウンタ1、カウンタ2…（追加した順の番号） | 同上 |
 | 仮スプライト | 名前「仮スプライト」、32×32 を青（`#3498db`）で塗りつぶした四角 | 同上 |
+| 新しいスプライト（ドット絵タブ） | 名前「スプライト1」「スプライト2」…（追加した順の番号）、透明の1コマ、既定のパレット（`src/editor/pixel/palette.ts` の16色。特定の製品のパレットを写したものではない） | `src/editor/tabs/sprites/spriteActions.ts` |
 | 複製したときの名前 | 元の名前に「のコピー」を付けたもの（30文字で切る） | `src/editor/store/store.ts`（`duplicateItem`） |
 | イベント名 | ひな形の名前（「クリックしたら数える」など）、カスタムは「新しいイベント」 | `src/editor/logic/templates.ts`、`src/editor/logic/defaults.ts` |
 | 結果メッセージ | 空。空のときは実行エンジンが「クリア！」「しっぱい！」を出す | `src/runtime/engine/game-engine.ts` |
