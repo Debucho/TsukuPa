@@ -50,11 +50,32 @@ export function trackVoice(bgm: Bgm, key: TrackKey): BgmVoice {
   return key === "lead" ? "square" : key === "bass" ? "triangle" : "drum";
 }
 
+/**
+ * 音色の名前: 波形の名前 (矩形波など) は一般的でないので、聞こえ方の擬音で呼ぶ
+ * 矩形波は奇数倍音でゲーム機らしい硬い音、三角波は倍音が弱く丸くやわらかい音、
+ * ノコギリ波はすべての倍音を含む明るく鋭い音
+ */
 export const INSTRUMENT_LABELS: Record<BgmInstrument, string> = {
+  square: "ピコピコ",
+  triangle: "ポワーン",
+  sawtooth: "ビーッ",
+  drum: "ドンタン",
+};
+
+/** 音色の説明 (トラックを追加するときに添える) */
+export const INSTRUMENT_DESCRIPTIONS: Record<BgmInstrument, string> = {
+  square: "ゲーム機らしい、はっきりした音",
+  triangle: "丸くてやわらかい音。ベースにも",
+  sawtooth: "明るくてギラッとした、目立つ音",
+  drum: "キック・スネア・ハイハット",
+};
+
+/** 波形の名前 (くわしく知りたい人向けに小さく出す) */
+export const WAVE_NAMES: Record<BgmInstrument, string> = {
   square: "矩形波",
   triangle: "三角波",
   sawtooth: "ノコギリ波",
-  drum: "ドラム",
+  drum: "ノイズなど",
 };
 
 /** トラックの名前 */

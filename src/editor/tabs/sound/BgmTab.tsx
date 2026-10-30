@@ -7,6 +7,7 @@ import { Dialog } from "../../layout/Dialog.js";
 import {
   defaultLowPitch,
   extraIndex,
+  INSTRUMENT_DESCRIPTIONS,
   INSTRUMENT_LABELS,
   loopSeconds,
   MAX_EXTRA_TRACKS,
@@ -21,6 +22,7 @@ import {
   trackNotes,
   trackVoice,
   type TrackKey,
+  WAVE_NAMES,
 } from "../../sound/piano-roll.js";
 import { previewBgm, stopBgmPreview } from "../../sound/preview.js";
 import { PianoRoll, VISIBLE_PITCHES } from "./PianoRoll.js";
@@ -172,9 +174,7 @@ export const BgmTab: React.FC = () => {
                 className={`rounded-md px-3 py-1 text-xs font-bold ${current === k ? "bg-blue-600 text-white" : "text-slate-300 hover:text-white"}`}
               >
                 {trackLabel(k)}
-                {INSTRUMENT_LABELS[trackVoice(bgm, k)] !== trackLabel(k) && (
-                  <span className="ml-1 text-[10px] font-normal opacity-70">{INSTRUMENT_LABELS[trackVoice(bgm, k)]}</span>
-                )}
+                <span className="ml-1 text-[10px] font-normal opacity-70">{INSTRUMENT_LABELS[trackVoice(bgm, k)]}</span>
               </button>
             ))}
           </div>
@@ -191,11 +191,21 @@ export const BgmTab: React.FC = () => {
               トラックを追加
             </button>
             {addOpen && (
-              <div role="menu" className="absolute left-0 z-20 mt-1 w-44 rounded-lg border border-slate-700 bg-slate-900 p-1 shadow-xl">
+              <div role="menu" className="absolute left-0 z-20 mt-1 w-60 rounded-lg border border-slate-700 bg-slate-900 p-1 shadow-xl">
                 <p className="px-2 pb-1 pt-1.5 text-[11px] font-bold text-slate-400">音色を選ぶ</p>
                 {INSTRUMENTS.map((inst) => (
-                  <button key={inst} role="menuitem" onClick={() => addTrack(inst)} className="block w-full rounded-md px-2 py-1.5 text-left text-sm font-bold text-slate-100 hover:bg-slate-800">
-                    {INSTRUMENT_LABELS[inst]}
+                  <button
+                    key={inst}
+                    role="menuitem"
+                    aria-label={`${INSTRUMENT_LABELS[inst]}（${INSTRUMENT_DESCRIPTIONS[inst]}）`}
+                    onClick={() => addTrack(inst)}
+                    className="block w-full rounded-md px-2 py-1.5 text-left hover:bg-slate-800"
+                  >
+                    <span className="flex items-baseline justify-between gap-2">
+                      <span className="text-sm font-bold text-slate-100">{INSTRUMENT_LABELS[inst]}</span>
+                      <span className="text-[10px] text-slate-500">{WAVE_NAMES[inst]}</span>
+                    </span>
+                    <span className="block text-[11px] text-slate-400">{INSTRUMENT_DESCRIPTIONS[inst]}</span>
                   </button>
                 ))}
               </div>
@@ -238,8 +248,8 @@ export const BgmTab: React.FC = () => {
 
       <p className="text-[11px] text-slate-400">
         {voice === "drum"
-          ? "マスを押すとドラムが鳴ります。もう一度押すと消えます。キック・スネア・ハイハットは同じタイミングで重ねられます。"
-          : "マスを押すと音を置いて鳴らし、置いた音を押すと消します。音の右端（白い部分）を横に引くと伸ばせます。同じトラックで同時に鳴る音は1つだけです。"}
+          ? "左の名前を押すと、その音を試せます。マスを押すとドラムを置いて鳴らし、もう一度押すと消します。キック・スネア・ハイハットは同じタイミングで重ねられます。"
+          : "左の音名を押すと、その音を試せます。マスを押すと音を置いて鳴らし、置いた音を押すと消します。置くときにそのまま右へ引くと、伸ばしながら置けます。あとから伸ばすときは、音の右端（白い部分）を引きます。同じトラックで同時に鳴る音は1つだけです。"}
       </p>
 
       <PianoRoll store={store} bgm={bgm} track={current} lowPitch={lowPitch} playStep={playStep} limitStep={limit} />

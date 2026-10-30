@@ -50,6 +50,8 @@ interface ResizeState {
   pitch: number;
   left: number;
   key: string;
+  /** 置きながら伸ばしている (押したときに鳴らし済み) */
+  placing: boolean;
 }
 
 /** ドラムの段: 種類ごとの1段 (以前の値の音があれば「ノイズ（これまでの音）」の段も出す) */
@@ -118,7 +120,11 @@ export const PianoRoll: React.FC<PianoRollProps> = ({ store, bgm, track, lowPitc
     if (noteAt(notes, step, pitch)) {
       setTrackNotes(store, track, removeNoteAt(notes, step, pitch));
     } else {
-      setTrackNotes(store, track, placeNote(notes, step, pitch));
+      // 置いて、そのまま右へ引けば伸ばせる (置くのと伸ばすのは取り消し1回で戻る)
+      const key = `place:${track}:${step}:${Date.now()}`;
+      setTrackNotes(store, track, placeNote(notes, step, pitch), { coalesceKey: key });
+      e.currentTarget.setPointerCapture(e.pointerId);
+      resizeRef.current = { pointerId: e.pointerId, step, pitch, left: r.left + step * CELL_W, key, placing: true };
       // 置いた音を鳴らす (ファ4に置いたらファ4が鳴る)
       previewNote(voice, pitch, oneStep);
     }
@@ -134,10 +140,12 @@ export const PianoRoll: React.FC<PianoRollProps> = ({ store, bgm, track, lowPitc
       pitch: n.note,
       left: gridRef.current.getBoundingClientRect().left + n.step * CELL_W,
       key: `resize:${track}:${n.step}:${Date.now()}`,
+      placing: false,
     };
   };
 
-  const onHandlePointerMove = (e: React.PointerEvent) => {
+  // つまみ・置いたばかりの音のどちらを引いても、グリッドで受ける (ポインタを捕まえた要素から伝わる)
+  const onDragMove = (e: React.PointerEvent) => {
     const s = resizeRef.current;
     if (!s || s.pointerId !== e.pointerId) return;
     const length = Math.max(1, Math.round((e.clientX - s.left) / CELL_W));
@@ -145,14 +153,14 @@ export const PianoRoll: React.FC<PianoRollProps> = ({ store, bgm, track, lowPitc
     setTrackNotes(store, track, resizeNote(current, s.step, s.pitch, length), { coalesceKey: s.key });
   };
 
-  const onHandlePointerUp = (e: React.PointerEvent) => {
+  const onDragEnd = (e: React.PointerEvent) => {
     const s = resizeRef.current;
     if (s?.pointerId !== e.pointerId) return;
     resizeRef.current = null;
     store.getState().endCoalesce();
-    // 伸ばした長さで鳴らす
+    // 伸ばした長さで鳴らす (置いただけなら押したときに鳴らし済み)
     const resized = trackNotes(store.getState().game.assets.bgm, track).find((n) => n.step === s.step && n.note === s.pitch);
-    if (resized) previewNote(voice, resized.note, resized.length * oneStep);
+    if (resized && !(s.placing && resized.length === 1)) previewNote(voice, resized.note, resized.length * oneStep);
   };
 
   const color = TRACK_COLORS[voice] ?? "bg-sky-400";
@@ -169,18 +177,28 @@ export const PianoRoll: React.FC<PianoRollProps> = ({ store, bgm, track, lowPitc
           <div className="h-5 border-b border-slate-800" />
           {isDrum
             ? drumRows.map((r) => (
-                <div key={r.label} className="flex items-center px-1.5 text-[10px] font-bold text-slate-300" style={{ height: CELL_H }}>
+                <button
+                  key={r.label}
+                  type="button"
+                  aria-label={`${r.label}を鳴らす`}
+                  onClick={() => previewNote("drum", r.note, oneStep)}
+                  className="flex w-full items-center px-1.5 text-left text-[10px] font-bold text-slate-300 hover:bg-slate-800 hover:text-white"
+                  style={{ height: CELL_H }}
+                >
                   {r.label}
-                </div>
+                </button>
               ))
             : pitches.map((p) => (
-                <div
+                <button
                   key={p}
-                  className={`flex items-center px-1.5 text-[10px] tabular-nums ${isSharp(p) ? "bg-slate-900 text-slate-500" : "text-slate-300"} ${p % 12 === 0 ? "font-bold" : ""}`}
+                  type="button"
+                  aria-label={`${noteName(p)}を鳴らす`}
+                  onClick={() => previewNote(voice, p, oneStep * 2)}
+                  className={`flex w-full items-center px-1.5 text-left text-[10px] tabular-nums hover:bg-slate-700 hover:text-white ${isSharp(p) ? "bg-slate-900 text-slate-500" : "text-slate-300"} ${p % 12 === 0 ? "font-bold" : ""}`}
                   style={{ height: CELL_H }}
                 >
                   {noteName(p)}
-                </div>
+                </button>
               ))}
         </div>
 
@@ -197,8 +215,11 @@ export const PianoRoll: React.FC<PianoRollProps> = ({ store, bgm, track, lowPitc
           <div
             ref={gridRef}
             role="application"
-            aria-label={`${trackLabel(track)}の打ち込み。マスを押すと音を置き、音を押すと消します。${isDrum ? "" : "音の右端を引くと伸ばせます"}`}
+            aria-label={`${trackLabel(track)}の打ち込み。マスを押すと音を置き、音を押すと消します。${isDrum ? "" : "置くときに右へ引くか、音の右端を引くと伸ばせます"}`}
             onPointerDown={onGridPointerDown}
+            onPointerMove={onDragMove}
+            onPointerUp={onDragEnd}
+            onPointerCancel={onDragEnd}
             className="relative cursor-pointer select-none"
             style={{
               width,
@@ -236,9 +257,6 @@ export const PianoRoll: React.FC<PianoRollProps> = ({ store, bgm, track, lowPitc
                     role="presentation"
                     title="引いて長さを変える"
                     onPointerDown={(e) => onHandlePointerDown(e, n)}
-                    onPointerMove={onHandlePointerMove}
-                    onPointerUp={onHandlePointerUp}
-                    onPointerCancel={onHandlePointerUp}
                     className="absolute right-0 top-0 h-full w-1.5 cursor-ew-resize touch-none rounded-r-sm bg-white/60"
                   />
                 )}

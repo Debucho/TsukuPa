@@ -12,6 +12,7 @@ import {
   drumAt,
   DRUM_ROWS,
   hasLegacyDrums,
+  INSTRUMENT_LABELS,
   isSharp,
   loopSeconds,
   maxLengthFor,
@@ -180,6 +181,8 @@ describe("サウンド: トラックの追加", () => {
     let bgm = store.getState().game.assets.bgm;
     expect(trackKeys(bgm).map(trackLabel)).toEqual(["メロディ", "ベース", "ドラム", "トラック4", "トラック5"]);
     expect(trackVoice(bgm, "extra1")).toBe("drum");
+    // 音色は波形の名前ではなく、聞こえ方の擬音で呼ぶ
+    expect(["square", "triangle", "sawtooth", "drum"].map((v) => INSTRUMENT_LABELS[v as "square"])).toEqual(["ピコピコ", "ポワーン", "ビーッ", "ドンタン"]);
 
     setTrackNotes(store, "extra0", placeNote([], 0, 72));
     expect(trackNotes(store.getState().game.assets.bgm, "extra0")).toEqual([note(0, 72)]);

@@ -84,7 +84,7 @@ export const watermelonBashGame: GameDefinition = {
       },
     ],
     bgm: {
-      title: "Fast Samba",
+      title: "Split Beat",
       bpm: 150,
       measures: 8,
       tracks: {
