@@ -63,6 +63,17 @@ const FIELD_LABELS: Record<string, string> = {
   "assets.sprites.*.frames": "コマ",
   "assets.sprites.*.frameRate": "再生速度",
   "assets.soundEffects": "効果音",
+  "assets.soundEffects.*.name": "名前",
+  "assets.soundEffects.*.frequency": "高さ",
+  "assets.soundEffects.*.duration": "長さ",
+  "assets.soundEffects.*.frequencyChange": "高さの変化",
+  "assets.soundEffects.*.volume": "音量",
+  "assets.bgm.title": "BGMの題名",
+  "assets.bgm.bpm": "テンポ",
+  "assets.bgm.tracks.lead.*.note": "メロディの音の高さ",
+  "assets.bgm.tracks.bass.*.note": "ベースの音の高さ",
+  "assets.bgm.tracks.lead.*.length": "メロディの音の長さ",
+  "assets.bgm.tracks.bass.*.length": "ベースの音の長さ",
 };
 
 /** ほかの項目を選ぶ欄 (空のときは「選んでください」と出す) */
