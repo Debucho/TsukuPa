@@ -12,11 +12,11 @@ import { isTextInputTarget, matchShortcut } from "./shortcuts.js";
 import { buildShareUrl, exportFileName, parseGameJson, serializeGameJson } from "./io/gameFiles.js";
 import { EditorHeader, type MenuAction } from "./layout/EditorHeader.js";
 import { IssuePanel } from "./layout/IssuePanel.js";
-import { TabPlaceholder } from "./layout/TabPlaceholder.js";
 import { SettingsTab } from "./tabs/settings/SettingsTab.js";
 import { ObjectsTab } from "./tabs/objects/ObjectsTab.js";
 import { LogicTab } from "./tabs/logic/LogicTab.js";
 import { SpritesTab } from "./tabs/sprites/SpritesTab.js";
+import { SoundTab } from "./tabs/sound/SoundTab.js";
 import { Dialog } from "./layout/Dialog.js";
 import { PlaytestOverlay } from "./playtest/PlaytestOverlay.js";
 import { FieldHint } from "./fields/Fields.js";
@@ -184,7 +184,7 @@ const EditorScreen: React.FC<{ store: EditorStore; onOpenPlayer: () => void; ini
           ) : tab === "sprites" ? (
             <SpritesTab />
           ) : (
-            <TabPlaceholder tab={tab} />
+            <SoundTab />
           )}
         </main>
 
