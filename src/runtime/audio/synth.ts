@@ -1,5 +1,23 @@
 import type { Bgm, BgmNote, SoundEffect } from "../../schemas/audio.js";
 
+/** BGMの音色 (トラックごと) */
+export type BgmVoice = "square" | "triangle" | "sawtooth" | "drum";
+
+/** ドラムの種類と note の値 (GM の打楽器の割り当てに合わせる) */
+export const DRUM_NOTES = { kick: 36, snare: 38, hihat: 42 } as const;
+export type DrumKind = keyof typeof DRUM_NOTES | "noise";
+
+/** note → ドラムの種類 (36・38・42 以外はこれまでのノイズ) */
+export function drumKind(note: number): DrumKind {
+  if (note === DRUM_NOTES.kick) return "kick";
+  if (note === DRUM_NOTES.snare) return "snare";
+  if (note === DRUM_NOTES.hihat) return "hihat";
+  return "noise";
+}
+
+/** 音色ごとの音量の割合 (最初の3トラックの値に合わせる) */
+const VOICE_VOLUME: Record<BgmVoice, number> = { square: 0.5, triangle: 0.7, sawtooth: 0.35, drum: 0.4 };
+
 /**
  * Web Audio API 音響シンセサイザー
  * ファミコン風3ch BGM演奏とsfxr風SE合成
@@ -139,37 +157,78 @@ export class AudioSynthesizer {
 
   /**
    * BGMの1音だけを鳴らす (エディタで音を置いたときの試し聴き用)
-   * 音色は BGM のトラックと同じ (メロディ=矩形波、ベース=三角波、ドラム=ノイズ)
+   * 音色は BGM のトラックと同じ。drum は note でキック・スネア・ハイハットを鳴らし分ける
    */
-  public playTone(waveType: OscillatorType | "noise", note: number, durationSec: number, velocity = 0.8): void {
+  public playTone(voice: BgmVoice, note: number, durationSec: number, velocity = 0.8): void {
     const ctx = this.init();
     if (!ctx || !this.bgmGain || this.isMuted) return;
-    const now = ctx.currentTime + 0.01;
-    const duration = Math.max(0.02, durationSec);
-    const gain = ctx.createGain();
-    gain.connect(this.bgmGain);
-    gain.gain.setValueAtTime(Math.max(0.0001, velocity * (waveType === "noise" ? 0.4 : waveType === "triangle" ? 0.7 : 0.5)), now);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-    if (waveType === "noise") {
+    this.scheduleVoice(voice, note, ctx.currentTime + 0.01, Math.max(0.02, durationSec), velocity * VOICE_VOLUME[voice]);
+  }
+
+  /**
+   * 1音を予約する (BGMと試し聴きで共通)。止めるためのノードを返す
+   */
+  private scheduleVoice(
+    voice: BgmVoice,
+    note: number,
+    start: number,
+    duration: number,
+    volume: number
+  ): { stop: (time: number) => void } | null {
+    const ctx = this.ctx;
+    if (!ctx || !this.bgmGain) return null;
+    const gainNode = ctx.createGain();
+    gainNode.connect(this.bgmGain);
+
+    if (voice === "drum") {
+      const kind = drumKind(note);
+      if (kind === "kick") {
+        // キック: 三角波の音程を短く急に下げる
+        const len = Math.min(duration, 0.18);
+        const osc = ctx.createOscillator();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(150, start);
+        osc.frequency.exponentialRampToValueAtTime(50, start + len);
+        gainNode.gain.setValueAtTime(Math.max(0.0001, volume * 2), start);
+        gainNode.gain.exponentialRampToValueAtTime(0.0001, start + len);
+        osc.connect(gainNode);
+        osc.start(start);
+        osc.stop(start + len);
+        return osc;
+      }
       if (!this.noiseBuffer) this.initNoiseBuffer();
-      if (!this.noiseBuffer) return;
+      if (!this.noiseBuffer) return null;
       const source = ctx.createBufferSource();
       source.buffer = this.noiseBuffer;
       const filter = ctx.createBiquadFilter();
-      filter.type = "highpass";
-      filter.frequency.setValueAtTime(800, now);
+      // スネア: 中くらいの高さを強めたノイズ / ハイハット: 高い音だけのノイズ / それ以外: これまでのノイズ
+      const len = kind === "snare" ? Math.min(duration, 0.15) : kind === "hihat" ? Math.min(duration, 0.05) : duration;
+      if (kind === "snare") {
+        filter.type = "bandpass";
+        filter.frequency.setValueAtTime(1800, start);
+        filter.Q.setValueAtTime(0.8, start);
+      } else {
+        filter.type = "highpass";
+        filter.frequency.setValueAtTime(kind === "hihat" ? 7000 : 800, start);
+      }
+      gainNode.gain.setValueAtTime(Math.max(0.0001, volume), start);
+      gainNode.gain.exponentialRampToValueAtTime(0.0001, start + len);
       source.connect(filter);
-      filter.connect(gain);
-      source.start(now);
-      source.stop(now + duration);
-    } else {
-      const osc = ctx.createOscillator();
-      osc.type = waveType;
-      osc.frequency.setValueAtTime(AudioSynthesizer.midiToFreq(note), now);
-      osc.connect(gain);
-      osc.start(now);
-      osc.stop(now + duration);
+      filter.connect(gainNode);
+      source.start(start);
+      source.stop(start + len);
+      return source;
     }
+
+    gainNode.gain.setValueAtTime(Math.max(0.0001, volume), start);
+    gainNode.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+    const osc = ctx.createOscillator();
+    osc.type = voice;
+    osc.frequency.setValueAtTime(AudioSynthesizer.midiToFreq(note), start);
+    osc.connect(gainNode);
+    osc.start(start);
+    osc.stop(start + duration);
+    return osc;
   }
 
   /**
@@ -199,61 +258,29 @@ export class AudioSynthesizer {
 
     this.bgmActiveNodes = [];
 
-    // トラック演奏ヘルパー
-    const scheduleTrack = (
-      notes: BgmNote[],
-      waveType: OscillatorType | "noise",
-      volScale: number
-    ) => {
-      if (!this.ctx || !this.bgmGain) return;
+    const tracks = this.currentBgm.tracks;
+    const extra = tracks.extra ?? [];
+    // トラックが増えたら全体を少し小さくする (3トラックまではそのまま)
+    const mix = Math.sqrt(3 / Math.max(3, 3 + extra.length));
 
+    const scheduleTrack = (notes: BgmNote[], voice: BgmVoice, volScale: number) => {
       notes.forEach((note) => {
         if (note.note < 0) return; // 休符
         const noteStart = startTime + note.step * stepDuration;
         const noteDuration = Math.max(0.02, note.length * stepDuration * 0.9); // わずかにスタッカート
-        const velocity = (note.velocity ?? 0.8) * volScale;
-
-        const gainNode = this.ctx!.createGain();
-        gainNode.connect(this.bgmGain!);
-        gainNode.gain.setValueAtTime(velocity, noteStart);
-        gainNode.gain.exponentialRampToValueAtTime(0.0001, noteStart + noteDuration);
-
-        if (waveType === "noise") {
-          if (!this.noiseBuffer) this.initNoiseBuffer();
-          if (!this.noiseBuffer) return;
-
-          const source = this.ctx!.createBufferSource();
-          source.buffer = this.noiseBuffer;
-
-          const filter = this.ctx!.createBiquadFilter();
-          filter.type = "highpass";
-          filter.frequency.setValueAtTime(800, noteStart);
-
-          source.connect(filter);
-          filter.connect(gainNode);
-
-          source.start(noteStart);
-          source.stop(noteStart + noteDuration);
-          this.bgmActiveNodes.push(source);
-        } else {
-          const osc = this.ctx!.createOscillator();
-          osc.type = waveType;
-          osc.frequency.setValueAtTime(AudioSynthesizer.midiToFreq(note.note), noteStart);
-
-          osc.connect(gainNode);
-          osc.start(noteStart);
-          osc.stop(noteStart + noteDuration);
-          this.bgmActiveNodes.push(osc);
-        }
+        const node = this.scheduleVoice(voice, note.note, noteStart, noteDuration, (note.velocity ?? 0.8) * volScale * mix);
+        if (node) this.bgmActiveNodes.push(node);
       });
     };
 
     // Lead (矩形波)
-    scheduleTrack(this.currentBgm.tracks.lead || [], "square", 0.5);
+    scheduleTrack(tracks.lead || [], "square", 0.5);
     // Bass (三角波)
-    scheduleTrack(this.currentBgm.tracks.bass || [], "triangle", 0.7);
-    // Percussion (ノイズ)
-    scheduleTrack(this.currentBgm.tracks.percussion || [], "noise", 0.4);
+    scheduleTrack(tracks.bass || [], "triangle", 0.7);
+    // Percussion (ドラム: note でキック・スネア・ハイハット)
+    scheduleTrack(tracks.percussion || [], "drum", 0.4);
+    // 追加トラック
+    extra.forEach((t) => scheduleTrack(t.notes || [], t.instrument, VOICE_VOLUME[t.instrument]));
 
     // 次のループのタイマーセット (秒 -> ms)
     const loopIntervalMs = Math.max(100, (totalDuration - 0.05) * 1000);

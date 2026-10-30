@@ -1,5 +1,5 @@
 import type { Bgm, SoundEffect } from "../../schemas/audio.js";
-import { AudioSynthesizer } from "../../runtime/audio/synth.js";
+import { AudioSynthesizer, type BgmVoice } from "../../runtime/audio/synth.js";
 
 /**
  * エディタの試し聴き用の音源 (実行エンジンと同じ AudioSynthesizer を1つだけ作って共有する)
@@ -21,9 +21,8 @@ export function previewBgm(bgm: Bgm): void {
 }
 
 /** BGMのトラックの音色で1音だけ鳴らす (音を置いたとき・伸ばしたとき) */
-export function previewNote(track: "lead" | "bass" | "percussion", note: number, durationSec: number): void {
-  const wave = track === "lead" ? "square" : track === "bass" ? "triangle" : "noise";
-  get().playTone(wave, note, durationSec);
+export function previewNote(voice: BgmVoice, note: number, durationSec: number): void {
+  get().playTone(voice, note, durationSec);
 }
 
 export function stopBgmPreview(): void {

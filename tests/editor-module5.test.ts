@@ -3,12 +3,15 @@ import { watermelonBashGame } from "../src/fixtures/watermelon-bash.js";
 import { trashSortingGame } from "../src/fixtures/trash-sorting.js";
 import { dodgeRockGame } from "../src/fixtures/dodge-rock.js";
 import type { BgmNote } from "../src/schemas/audio.js";
-import { SoundEffectSchema } from "../src/schemas/audio.js";
+import { BgmSchema, SoundEffectSchema } from "../src/schemas/audio.js";
+import { drumKind } from "../src/runtime/audio/synth.js";
 import { createEditorStore, createEmptyGame, validateGame } from "../src/editor/store/index.js";
 import { CUSTOM_SE_PARAMS, pitchChangeLabel, randomSoundParams, SE_PRESETS } from "../src/editor/sound/se-presets.js";
 import {
   defaultLowPitch,
-  DRUM_PITCH,
+  drumAt,
+  DRUM_ROWS,
+  hasLegacyDrums,
   isSharp,
   loopSeconds,
   maxLengthFor,
@@ -20,10 +23,15 @@ import {
   timeLimitStep,
   toggleDrum,
   TOTAL_STEPS,
+  trackKeys,
+  trackLabel,
+  trackNotes,
+  trackVoice,
 } from "../src/editor/sound/piano-roll.js";
-import { addSoundEffect, MAX_SOUND_EFFECTS, setTrackNotes } from "../src/editor/tabs/sound/soundActions.js";
+import { addExtraTrack, addSoundEffect, MAX_SOUND_EFFECTS, removeExtraTrack, setTrackNotes } from "../src/editor/tabs/sound/soundActions.js";
 import { findReferences } from "../src/editor/store/references.js";
 import { issueMessage } from "../src/editor/i18n/issueMessages.js";
+import { tabForPath } from "../src/editor/issueLocation.js";
 
 const note = (step: number, pitch: number, length = 1): BgmNote => ({ step, note: pitch, length, velocity: 0.8 });
 
@@ -99,10 +107,30 @@ describe("サウンド: ピアノロール", () => {
     expect(resizeNote([note(0, 60, 4)], 0, 60, 0)[0]!.length).toBe(1);
   });
 
-  it("ドラムは鳴らす／鳴らさないを切り替える", () => {
-    const on = toggleDrum([], 2);
-    expect(on).toEqual([{ step: 2, note: DRUM_PITCH, length: 1, velocity: 0.8 }]);
-    expect(toggleDrum(on, 2)).toEqual([]);
+  it("ドラムの種類は note の値で決まる（36キック・38スネア・42ハイハット、ほかはこれまでのノイズ）", () => {
+    expect(drumKind(36)).toBe("kick");
+    expect(drumKind(38)).toBe("snare");
+    expect(drumKind(42)).toBe("hihat");
+    expect(drumKind(1)).toBe("noise");
+    expect(DRUM_ROWS.map((r) => r.label)).toEqual(["ハイハット", "スネア", "キック"]);
+  });
+
+  it("ドラムは段ごとに鳴らす／鳴らさないを切り替え、種類の違う音は重ねられる", () => {
+    const kick = toggleDrum([], 2, 36);
+    expect(kick).toEqual([{ step: 2, note: 36, length: 1, velocity: 0.8 }]);
+    const both = toggleDrum(kick, 2, 42);
+    expect(both).toHaveLength(2);
+    expect(drumAt(both, 2, 36)).toBe(true);
+    expect(drumAt(both, 2, 38)).toBe(false);
+    expect(toggleDrum(both, 2, 36)).toEqual([{ step: 2, note: 42, length: 1, velocity: 0.8 }]);
+  });
+
+  it("これまでの値のドラムは「ノイズ」の段で扱う", () => {
+    const legacy = [{ step: 0, note: 1, length: 1, velocity: 0.5 }];
+    expect(hasLegacyDrums(legacy)).toBe(true);
+    expect(hasLegacyDrums(toggleDrum([], 0, 36))).toBe(false);
+    expect(drumAt(legacy, 0, 1, true)).toBe(true);
+    expect(toggleDrum(legacy, 0, 1, true)).toEqual([]);
   });
 
   it("1周の秒数と、制限時間が終わる位置", () => {
@@ -122,7 +150,7 @@ describe("サウンド: ピアノロール", () => {
       const store = createEditorStore(structuredClone(game));
       for (const t of ["lead", "bass", "percussion"] as const) {
         for (const n of game.assets.bgm.tracks[t]) expect(n.step + n.length).toBeLessThanOrEqual(TOTAL_STEPS + 16);
-        setTrackNotes(store, t, t === "percussion" ? toggleDrum(game.assets.bgm.tracks[t], 127) : placeNote(game.assets.bgm.tracks[t], 127, 72));
+        setTrackNotes(store, t, t === "percussion" ? toggleDrum(game.assets.bgm.tracks[t], 127, 38) : placeNote(game.assets.bgm.tracks[t], 127, 72));
       }
       expect(store.getState().issues).toEqual([]);
     }
@@ -136,6 +164,61 @@ describe("サウンド: ピアノロール", () => {
   });
 });
 
+describe("サウンド: トラックの追加", () => {
+  it("最初はメロディ・ベース・ドラムの3つ", () => {
+    const bgm = createEmptyGame("game_test").assets.bgm;
+    expect(trackKeys(bgm)).toEqual(["lead", "bass", "percussion"]);
+    expect(trackKeys(bgm).map(trackLabel)).toEqual(["メロディ", "ベース", "ドラム"]);
+    expect(trackKeys(bgm).map((k) => trackVoice(bgm, k))).toEqual(["square", "triangle", "drum"]);
+  });
+
+  it("追加は2つ（全部で5つ）まで。最後の1つを消すと extra ごとなくなる", () => {
+    const store = createEditorStore(createEmptyGame("game_test"));
+    expect(addExtraTrack(store, "sawtooth")).toBe("extra0");
+    expect(addExtraTrack(store, "drum")).toBe("extra1");
+    expect(addExtraTrack(store, "square")).toBeNull();
+    let bgm = store.getState().game.assets.bgm;
+    expect(trackKeys(bgm).map(trackLabel)).toEqual(["メロディ", "ベース", "ドラム", "トラック4", "トラック5"]);
+    expect(trackVoice(bgm, "extra1")).toBe("drum");
+
+    setTrackNotes(store, "extra0", placeNote([], 0, 72));
+    expect(trackNotes(store.getState().game.assets.bgm, "extra0")).toEqual([note(0, 72)]);
+    expect(store.getState().issues).toEqual([]);
+
+    removeExtraTrack(store, 0);
+    bgm = store.getState().game.assets.bgm;
+    expect(bgm.tracks.extra).toEqual([{ instrument: "drum", notes: [] }]);
+    removeExtraTrack(store, 0);
+    expect("extra" in store.getState().game.assets.bgm.tracks).toBe(false);
+    store.getState().undo();
+    expect(store.getState().game.assets.bgm.tracks.extra).toHaveLength(1);
+  });
+
+  it("スキーマ: extra は省略でき、3つ以上は受け付けない", () => {
+    const base = createEmptyGame("game_test").assets.bgm;
+    expect(BgmSchema.safeParse(base).success).toBe(true);
+    const track = { instrument: "square", notes: [] };
+    expect(BgmSchema.safeParse({ ...base, tracks: { ...base.tracks, extra: [track, track] } }).success).toBe(true);
+    expect(BgmSchema.safeParse({ ...base, tracks: { ...base.tracks, extra: [track, track, track] } }).success).toBe(false);
+    expect(BgmSchema.safeParse({ ...base, tracks: { ...base.tracks, extra: [{ instrument: "piano", notes: [] }] } }).success).toBe(false);
+  });
+
+  it("サンプル3種のドラムはキック・スネア・ハイハットで打ち込まれている", () => {
+    for (const game of [watermelonBashGame, trashSortingGame, dodgeRockGame]) {
+      const kinds = new Set(game.assets.bgm.tracks.percussion.map((n) => drumKind(n.note)));
+      expect([...kinds].sort()).toEqual(["hihat", "kick", "snare"]);
+    }
+  });
+});
+
+describe("サウンド: タブ", () => {
+  it("効果音のエラーは「効果音」タブ、BGMのエラーは「BGM」タブに案内する", () => {
+    expect(tabForPath(["assets", "soundEffects", 0, "frequency"])).toBe("sound");
+    expect(tabForPath(["assets", "bgm", "bpm"])).toBe("bgm");
+    expect(tabForPath(["assets", "bgm", "tracks", "extra"])).toBe("bgm");
+  });
+});
+
 describe("サウンド: エラー文", () => {
   it("効果音とBGMの範囲外の値を日本語で出す", () => {
     const game = structuredClone(watermelonBashGame);
@@ -144,5 +227,8 @@ describe("サウンド: エラー文", () => {
     const messages = validateGame(game).map(issueMessage);
     expect(messages).toContain("高さは4000以下にしてください");
     expect(messages).toContain("テンポは240以下にしてください");
+    const track = { instrument: "square" as const, notes: [] };
+    game.assets.bgm.tracks.extra = [track, track, track];
+    expect(validateGame(game).map(issueMessage)).toContain("追加のトラックは2個までです");
   });
 });

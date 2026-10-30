@@ -74,6 +74,9 @@ const FIELD_LABELS: Record<string, string> = {
   "assets.bgm.tracks.bass.*.note": "ベースの音の高さ",
   "assets.bgm.tracks.lead.*.length": "メロディの音の長さ",
   "assets.bgm.tracks.bass.*.length": "ベースの音の長さ",
+  "assets.bgm.tracks.extra": "追加のトラック",
+  "assets.bgm.tracks.extra.*.notes.*.note": "追加トラックの音の高さ",
+  "assets.bgm.tracks.extra.*.notes.*.length": "追加トラックの音の長さ",
 };
 
 /** ほかの項目を選ぶ欄 (空のときは「選んでください」と出す) */

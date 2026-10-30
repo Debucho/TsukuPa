@@ -58,7 +58,25 @@ export const BgmNoteSchema = z.object({
 export type BgmNote = z.infer<typeof BgmNoteSchema>;
 
 /**
- * ファミコン風3トラックBGMスキーマ
+ * 追加トラックの音色 (drum はドラムの種類を note で表す。キック=36・スネア=38・ハイハット=42)
+ */
+export const BgmInstrumentSchema = z.enum(["square", "triangle", "sawtooth", "drum"]);
+export type BgmInstrument = z.infer<typeof BgmInstrumentSchema>;
+
+/**
+ * 追加トラック (最初の3トラックに足せる。最大2つ)
+ */
+export const BgmExtraTrackSchema = z.object({
+  /** 音色 */
+  instrument: BgmInstrumentSchema,
+  /** 音 */
+  notes: z.array(BgmNoteSchema).default([]),
+});
+
+export type BgmExtraTrack = z.infer<typeof BgmExtraTrackSchema>;
+
+/**
+ * ファミコン風3トラック (＋追加トラック最大2つ) BGMスキーマ
  */
 export const BgmSchema = z.object({
   /** BGMタイトル */
@@ -73,8 +91,10 @@ export const BgmSchema = z.object({
     lead: z.array(BgmNoteSchema).default([]),
     /** 副旋律・ベーストラック (三角波) */
     bass: z.array(BgmNoteSchema).default([]),
-    /** ノイズドラムトラック (ノイズ) */
+    /** ドラムトラック (note でドラムの種類を表す。キック=36・スネア=38・ハイハット=42、それ以外はノイズ) */
     percussion: z.array(BgmNoteSchema).default([]),
+    /** 追加トラック (最大2つ。省略は空と同じ。2026-10-30 追加) */
+    extra: z.array(BgmExtraTrackSchema).max(2, "Maximum 2 extra tracks allowed").optional(),
   }),
 });
 
