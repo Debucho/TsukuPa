@@ -96,8 +96,8 @@ export const SoundEffectEditor: React.FC<SoundEffectEditorProps> = ({ store, se,
       </div>
 
       <div className="flex flex-col gap-1">
-        <span className="text-xs font-bold text-slate-300">波形</span>
-        <div role="radiogroup" aria-label="波形" className="flex flex-wrap gap-1">
+        <span className="text-xs font-bold text-slate-300">音色</span>
+        <div role="radiogroup" aria-label="音色" className="flex flex-wrap gap-1">
           {WAVE_TYPES.map((w) => (
             <button
               key={w.type}
@@ -112,6 +112,7 @@ export const SoundEffectEditor: React.FC<SoundEffectEditorProps> = ({ store, se,
               }`}
             >
               {w.label}
+              <span className="ml-1 text-[10px] font-normal opacity-60">{w.waveName}</span>
             </button>
           ))}
         </div>

@@ -119,8 +119,11 @@ export const trashSortingGame: GameDefinition = {
           { step: 8, note: 45, length: 4, velocity: 0.7 },
         ],
         percussion: [
-          { step: 0, note: 1, length: 1, velocity: 0.4 },
-          { step: 8, note: 1, length: 1, velocity: 0.4 },
+          // 36=キック 38=スネア 42=ハイハット
+          { step: 0, note: 36, length: 1, velocity: 0.5 },
+          { step: 4, note: 42, length: 1, velocity: 0.3 },
+          { step: 8, note: 38, length: 1, velocity: 0.4 },
+          { step: 12, note: 42, length: 1, velocity: 0.3 },
         ],
       },
     },

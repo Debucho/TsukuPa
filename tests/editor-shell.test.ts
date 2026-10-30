@@ -92,7 +92,7 @@ describe("エラーの場所 → タブ・選択・表示名", () => {
     expect(tabForPath(["events", 2, "actions", 0])).toBe("logic");
     expect(tabForPath(["assets", "sprites", 0, "frames"])).toBe("sprites");
     expect(tabForPath(["assets", "soundEffects", 0])).toBe("sound");
-    expect(tabForPath(["assets", "bgm", "bpm"])).toBe("sound");
+    expect(tabForPath(["assets", "bgm", "bpm"])).toBe("bgm");
     expect(tabForPath([])).toBe("settings");
   });
 

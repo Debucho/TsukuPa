@@ -74,7 +74,7 @@ export const SoundEffectList: React.FC<SoundEffectListProps> = ({ store, game, i
               {SE_PRESETS.map((p) => menuItem(p.label, "選ぶと鳴ります", () => add(p.params, p.label)))}
               <div className="my-1 border-t border-slate-700" />
               {menuItem("おまかせ", "ランダムに作る", () => add(randomSoundParams(), `おまかせ${list.length + 1}`))}
-              {menuItem("カスタム", "空から作る（矩形波・440Hz）", () => add(CUSTOM_SE_PARAMS, `効果音${list.length + 1}`))}
+              {menuItem("カスタム", "空から作る（ピコピコ・440Hz）", () => add(CUSTOM_SE_PARAMS, `効果音${list.length + 1}`))}
             </div>
           )}
         </div>

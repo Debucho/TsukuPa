@@ -3,14 +3,15 @@ import type { CollectionKey } from "./store/collections.js";
 import type { Selection } from "./store/store.js";
 
 /** エディタのタブ */
-export type EditorTab = "settings" | "objects" | "logic" | "sprites" | "sound";
+export type EditorTab = "settings" | "objects" | "logic" | "sprites" | "sound" | "bgm";
 
 export const EDITOR_TABS: { id: EditorTab; label: string }[] = [
   { id: "settings", label: "基本設定" },
   { id: "objects", label: "オブジェクト" },
   { id: "logic", label: "ロジック" },
   { id: "sprites", label: "ドット絵" },
-  { id: "sound", label: "サウンド" },
+  { id: "sound", label: "効果音" },
+  { id: "bgm", label: "BGM" },
 ];
 
 type Path = readonly (string | number)[];
@@ -27,7 +28,7 @@ export function tabForPath(path: Path): EditorTab {
     case "events":
       return "logic";
     case "assets":
-      return second === "sprites" ? "sprites" : "sound";
+      return second === "sprites" ? "sprites" : second === "bgm" ? "bgm" : "sound";
     default:
       return "settings";
   }

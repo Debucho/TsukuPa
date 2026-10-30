@@ -16,7 +16,8 @@ import { SettingsTab } from "./tabs/settings/SettingsTab.js";
 import { ObjectsTab } from "./tabs/objects/ObjectsTab.js";
 import { LogicTab } from "./tabs/logic/LogicTab.js";
 import { SpritesTab } from "./tabs/sprites/SpritesTab.js";
-import { SoundTab } from "./tabs/sound/SoundTab.js";
+import { SoundEffectsTab } from "./tabs/sound/SoundEffectsTab.js";
+import { BgmTab } from "./tabs/sound/BgmTab.js";
 import { Dialog } from "./layout/Dialog.js";
 import { PlaytestOverlay } from "./playtest/PlaytestOverlay.js";
 import { FieldHint } from "./fields/Fields.js";
@@ -183,8 +184,10 @@ const EditorScreen: React.FC<{ store: EditorStore; onOpenPlayer: () => void; ini
             <LogicTab />
           ) : tab === "sprites" ? (
             <SpritesTab />
+          ) : tab === "sound" ? (
+            <SoundEffectsTab />
           ) : (
-            <SoundTab />
+            <BgmTab />
           )}
         </main>
 
