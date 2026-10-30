@@ -19,6 +19,8 @@
 | カウンタ操作 | +1 / -1 / 値代入 | `ADD` / `SUB` / `SET` と任意の整数 `value` | `src/schemas/event.ts` |
 | イベントの実行対象 | オブジェクトに紐づく、または全体 | `targetObjectId`（全体の場合は `null`）。`conditions` はAND評価、`actions` は1個以上 | `src/schemas/event.ts` |
 | SE波形 | 矩形波／三角波／ノイズ | `sawtooth`（ノコギリ波）を追加 | `src/schemas/audio.ts` |
+| SEの高さの変化 `frequencyChange` | スキーマのコメントは「Hz/秒」 | 実行エンジンは**音の終わりまでの変化量**として扱う（終わりの高さ＝始めの高さ＋変化。20〜4000Hzに収める）。エディタもこの意味で表示する（2026-10-30 確認） | `src/runtime/audio/synth.ts` |
+| SEの減衰 `decay` | 0〜1 の減衰時間 | 実行エンジンでは使われていない（音量は長さに合わせて必ず下がる）。エディタには出さず、値はそのまま残す（2026-10-30 決定） | `src/runtime/audio/synth.ts` |
 | BGMトラックの音色 | 主旋律・副旋律（ベース）・ノイズドラム | 主旋律＝矩形波、ベース＝**三角波**、ドラム＝ノイズ（ランタイム仕様書の「矩形波×2」とも異なる） | `src/runtime/audio/synth.ts` |
 | BGMノート | 8小節分のノート配列 | 128ステップ（8小節×16）、MIDIノート24〜96、休符 -1、長さ1〜16、ベロシティ。BPMは60〜240 | `src/schemas/audio.ts` |
 | 制限時間 | 秒またはフレーム単位、既定10秒 | 秒単位の整数のみ、1〜15秒、既定10秒 | `src/schemas/metadata.ts` |
