@@ -16,6 +16,7 @@ import { TabPlaceholder } from "./layout/TabPlaceholder.js";
 import { SettingsTab } from "./tabs/settings/SettingsTab.js";
 import { ObjectsTab } from "./tabs/objects/ObjectsTab.js";
 import { LogicTab } from "./tabs/logic/LogicTab.js";
+import { SpritesTab } from "./tabs/sprites/SpritesTab.js";
 import { Dialog } from "./layout/Dialog.js";
 import { PlaytestOverlay } from "./playtest/PlaytestOverlay.js";
 import { FieldHint } from "./fields/Fields.js";
@@ -172,9 +173,16 @@ const EditorScreen: React.FC<{ store: EditorStore; onOpenPlayer: () => void; ini
           {tab === "settings" ? (
             <SettingsTab />
           ) : tab === "objects" ? (
-            <ObjectsTab />
+            <ObjectsTab
+              onEditSprite={(id) => {
+                store.getState().select({ collection: "sprites", id });
+                setTab("sprites");
+              }}
+            />
           ) : tab === "logic" ? (
             <LogicTab />
+          ) : tab === "sprites" ? (
+            <SpritesTab />
           ) : (
             <TabPlaceholder tab={tab} />
           )}

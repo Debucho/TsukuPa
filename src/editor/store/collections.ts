@@ -5,6 +5,7 @@ import type { GameEvent } from "../../schemas/event.js";
 import type { Sprite } from "../../schemas/sprite.js";
 import type { SoundEffect } from "../../schemas/audio.js";
 import { createCustomEvent } from "../logic/defaults.js";
+import { DEFAULT_SPRITE_PALETTE } from "../pixel/palette.js";
 
 /**
  * エディタから追加・変更・削除できるコレクションの種類
@@ -115,12 +116,7 @@ export function createDefaultItem<K extends CollectionKey>(
         name: "スプライト",
         width: 32,
         height: 32,
-        palette: [
-          "#00000000", "#ffffff", "#e74c3c", "#3498db",
-          "#2ecc71", "#f1c40f", "#e67e22", "#9b59b6",
-          "#1abc9c", "#34495e", "#7f8c8d", "#d35400",
-          "#c0392b", "#2980b9", "#27ae60", "#000000",
-        ],
+        palette: [...DEFAULT_SPRITE_PALETTE],
         frames: [EMPTY_FRAME],
         frameRate: 8,
       };

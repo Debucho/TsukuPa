@@ -244,6 +244,14 @@ export const ActionEditor: React.FC<ActionEditorProps> = ({ store, game, event, 
       </div>
 
       <p className="pl-7 text-xs text-sky-200/80">{describeAction(action, game)}</p>
+      {action.type === "CHANGE_ANIMATION" && (() => {
+        const frames = frameCountOf(game, action.targetObjectId);
+        return frames !== null && action.frameIndex >= frames ? (
+          <div className="pl-7">
+            <FieldHint>{`このスプライトは${frames}コマしかありません。1コマ目が表示されます。`}</FieldHint>
+          </div>
+        ) : null;
+      })()}
       {action.type === "MOVE" && !CONTINUOUS_TRIGGERS.has(event.trigger.type) && (
         <div className="pl-7">
           <FieldHint>{MOVE_ONCE_HINT}</FieldHint>
@@ -252,6 +260,13 @@ export const ActionEditor: React.FC<ActionEditorProps> = ({ store, game, event, 
     </li>
   );
 };
+
+/** オブジェクトのスプライトのコマ数 (オブジェクトかスプライトが見つからなければ null) */
+export function frameCountOf(game: GameDefinition, objectId: string): number | null {
+  const obj = game.objects.find((o) => o.id === objectId);
+  const sprite = obj && game.assets.sprites.find((s) => s.id === obj.spriteId);
+  return sprite ? sprite.frames.length : null;
+}
 
 interface MovementFieldsProps {
   game: GameDefinition;

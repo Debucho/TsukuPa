@@ -22,7 +22,7 @@ interface PendingDelete {
 /**
  * オブジェクトタブ: 上の切り替えで「オブジェクト」と「カウンタ」を行き来する
  */
-export const ObjectsTab: React.FC = () => {
+export const ObjectsTab: React.FC<{ onEditSprite: (spriteId: string) => void }> = ({ onEditSprite }) => {
   const store = useContext(EditorStoreContext);
   if (!store) throw new Error("ObjectsTab must be used inside EditorStoreContext.Provider");
 
@@ -122,6 +122,7 @@ export const ObjectsTab: React.FC = () => {
                 spriteImages={spriteImages}
                 linkCollider={linkCollider}
                 onLinkColliderChange={setLinkCollider}
+                onEditSprite={onEditSprite}
               />
             ) : (
               <p className="self-start rounded-lg border border-dashed border-slate-700 p-3 text-xs text-slate-400">
