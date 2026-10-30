@@ -26,11 +26,12 @@ export const CUSTOM_SE_PARAMS: SoundParams = {
   decay: 0.1,
 };
 
-export const WAVE_TYPES: { type: WaveType; label: string }[] = [
-  { type: "square", label: "矩形波" },
-  { type: "triangle", label: "三角波" },
-  { type: "sawtooth", label: "ノコギリ波" },
-  { type: "noise", label: "ノイズ" },
+/** 波形の選択肢: BGMの音色と同じく、聞こえ方の擬音で呼び、波形の名前を小さく添える */
+export const WAVE_TYPES: { type: WaveType; label: string; waveName: string }[] = [
+  { type: "square", label: "ピコピコ", waveName: "矩形波" },
+  { type: "triangle", label: "ポワーン", waveName: "三角波" },
+  { type: "sawtooth", label: "ビーッ", waveName: "ノコギリ波" },
+  { type: "noise", label: "ザーッ", waveName: "ノイズ" },
 ];
 
 const round = (v: number, digits: number) => Number(v.toFixed(digits));
