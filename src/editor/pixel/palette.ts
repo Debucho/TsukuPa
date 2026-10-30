@@ -6,7 +6,7 @@ export const TRANSPARENT_COLOR = "#00000000";
 
 /**
  * 新しいスプライトと、16色にそろえるときに使う既定のパレット
- * 特定の製品のパレットを写したものではない、一般的な色の組み合わせ (docs/editor/module4-design.md §4)
+ * Web で広く使われている配色集「Flat UI Colors」の色を中心に、透明・白・黒を加えた16色。ゲーム機やゲーム作品のパレットは写していない (docs/editor/module4-design.md §4)
  */
 export const DEFAULT_SPRITE_PALETTE: readonly string[] = [
   TRANSPARENT_COLOR, "#ffffff", "#e74c3c", "#3498db",
