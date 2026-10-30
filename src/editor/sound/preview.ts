@@ -20,6 +20,12 @@ export function previewBgm(bgm: Bgm): void {
   get().startBGM(bgm);
 }
 
+/** BGMのトラックの音色で1音だけ鳴らす (音を置いたとき・伸ばしたとき) */
+export function previewNote(track: "lead" | "bass" | "percussion", note: number, durationSec: number): void {
+  const wave = track === "lead" ? "square" : track === "bass" ? "triangle" : "noise";
+  get().playTone(wave, note, durationSec);
+}
+
 export function stopBgmPreview(): void {
   synth?.stopBGM();
 }

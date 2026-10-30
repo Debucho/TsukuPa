@@ -14,6 +14,8 @@ import {
   type TrackKey,
 } from "../../sound/piano-roll.js";
 import { setTrackNotes } from "./soundActions.js";
+import { previewNote } from "../../sound/preview.js";
+import { stepSeconds } from "../../sound/piano-roll.js";
 
 /** 1マスの大きさ (px) */
 const CELL_W = 18;
@@ -67,12 +69,21 @@ export const PianoRoll: React.FC<PianoRollProps> = ({ store, bgm, track, lowPitc
     const step = Math.floor((e.clientX - r.left) / CELL_W);
     const row = Math.floor((e.clientY - r.top) / CELL_H);
     if (step < 0 || step >= TOTAL_STEPS || row < 0 || row >= rows) return;
+    const oneStep = stepSeconds(bgm.bpm) * 0.9;
     if (isDrum) {
+      const adding = !noteAt(notes, step);
       setTrackNotes(store, track, toggleDrum(notes, step));
+      if (adding) previewNote(track, 0, oneStep);
       return;
     }
     const pitch = pitches[row]!;
-    setTrackNotes(store, track, noteAt(notes, step, pitch) ? removeNoteAt(notes, step, pitch) : placeNote(notes, step, pitch));
+    if (noteAt(notes, step, pitch)) {
+      setTrackNotes(store, track, removeNoteAt(notes, step, pitch));
+    } else {
+      setTrackNotes(store, track, placeNote(notes, step, pitch));
+      // 置いた音を鳴らす (ファ4に置いたらファ4が鳴る)
+      previewNote(track, pitch, oneStep);
+    }
   };
 
   const onHandlePointerDown = (e: React.PointerEvent, n: BgmNote) => {
@@ -97,9 +108,13 @@ export const PianoRoll: React.FC<PianoRollProps> = ({ store, bgm, track, lowPitc
   };
 
   const onHandlePointerUp = (e: React.PointerEvent) => {
-    if (resizeRef.current?.pointerId !== e.pointerId) return;
+    const s = resizeRef.current;
+    if (s?.pointerId !== e.pointerId) return;
     resizeRef.current = null;
     store.getState().endCoalesce();
+    // 伸ばした長さで鳴らす
+    const resized = store.getState().game.assets.bgm.tracks[track].find((n) => n.step === s.step && n.note === s.pitch);
+    if (resized) previewNote(track, resized.note, resized.length * stepSeconds(bgm.bpm) * 0.9);
   };
 
   const color = track === "lead" ? "bg-sky-400" : track === "bass" ? "bg-emerald-400" : "bg-amber-400";

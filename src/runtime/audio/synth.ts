@@ -138,6 +138,41 @@ export class AudioSynthesizer {
   }
 
   /**
+   * BGMの1音だけを鳴らす (エディタで音を置いたときの試し聴き用)
+   * 音色は BGM のトラックと同じ (メロディ=矩形波、ベース=三角波、ドラム=ノイズ)
+   */
+  public playTone(waveType: OscillatorType | "noise", note: number, durationSec: number, velocity = 0.8): void {
+    const ctx = this.init();
+    if (!ctx || !this.bgmGain || this.isMuted) return;
+    const now = ctx.currentTime + 0.01;
+    const duration = Math.max(0.02, durationSec);
+    const gain = ctx.createGain();
+    gain.connect(this.bgmGain);
+    gain.gain.setValueAtTime(Math.max(0.0001, velocity * (waveType === "noise" ? 0.4 : waveType === "triangle" ? 0.7 : 0.5)), now);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+    if (waveType === "noise") {
+      if (!this.noiseBuffer) this.initNoiseBuffer();
+      if (!this.noiseBuffer) return;
+      const source = ctx.createBufferSource();
+      source.buffer = this.noiseBuffer;
+      const filter = ctx.createBiquadFilter();
+      filter.type = "highpass";
+      filter.frequency.setValueAtTime(800, now);
+      source.connect(filter);
+      filter.connect(gain);
+      source.start(now);
+      source.stop(now + duration);
+    } else {
+      const osc = ctx.createOscillator();
+      osc.type = waveType;
+      osc.frequency.setValueAtTime(AudioSynthesizer.midiToFreq(note), now);
+      osc.connect(gain);
+      osc.start(now);
+      osc.stop(now + duration);
+    }
+  }
+
+  /**
    * BGM再生開始（ファミコン風3トラック8小節ループ演奏）
    */
   public startBGM(bgm: Bgm): void {
