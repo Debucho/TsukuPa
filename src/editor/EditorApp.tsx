@@ -16,6 +16,7 @@ import { SettingsTab } from "./tabs/settings/SettingsTab.js";
 import { ObjectsTab } from "./tabs/objects/ObjectsTab.js";
 import { LogicTab } from "./tabs/logic/LogicTab.js";
 import { SpritesTab } from "./tabs/sprites/SpritesTab.js";
+import { TabErrorBoundary } from "./layout/TabErrorBoundary.js";
 import { SoundEffectsTab } from "./tabs/sound/SoundEffectsTab.js";
 import { BgmTab } from "./tabs/sound/BgmTab.js";
 import { Dialog } from "./layout/Dialog.js";
@@ -171,24 +172,26 @@ const EditorScreen: React.FC<{ store: EditorStore; onOpenPlayer: () => void; ini
         </nav>
 
         <main className="min-w-0 rounded-xl border border-slate-800 bg-slate-900/60 p-5">
-          {tab === "settings" ? (
-            <SettingsTab />
-          ) : tab === "objects" ? (
-            <ObjectsTab
-              onEditSprite={(id) => {
-                store.getState().select({ collection: "sprites", id });
-                setTab("sprites");
-              }}
-            />
-          ) : tab === "logic" ? (
-            <LogicTab />
-          ) : tab === "sprites" ? (
-            <SpritesTab />
-          ) : tab === "sound" ? (
-            <SoundEffectsTab />
-          ) : (
-            <BgmTab />
-          )}
+          <TabErrorBoundary key={tab}>
+            {tab === "settings" ? (
+              <SettingsTab />
+            ) : tab === "objects" ? (
+              <ObjectsTab
+                onEditSprite={(id) => {
+                  store.getState().select({ collection: "sprites", id });
+                  setTab("sprites");
+                }}
+              />
+            ) : tab === "logic" ? (
+              <LogicTab />
+            ) : tab === "sprites" ? (
+              <SpritesTab />
+            ) : tab === "sound" ? (
+              <SoundEffectsTab />
+            ) : (
+              <BgmTab />
+            )}
+          </TabErrorBoundary>
         </main>
 
         <aside className="min-w-0 md:col-span-2 lg:col-span-1">
