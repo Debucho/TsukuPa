@@ -127,6 +127,8 @@ export const BgmTab: React.FC = () => {
           value={bgm.title}
           path={["assets", "bgm", "title"]}
           maxLength={30}
+          // 題名は空でもよい (1曲だけで、名前で参照されない)。空のときは「題名なし」と薄く出す (確認メモ#002)
+          placeholder="（題名なし）"
           onChange={(v, key) => store.getState().edit((d) => void (d.assets.bgm.title = v), { coalesceKey: key })}
           onBlur={() => store.getState().endCoalesce()}
         />

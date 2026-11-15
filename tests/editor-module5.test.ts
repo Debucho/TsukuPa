@@ -1,4 +1,8 @@
 import { describe, it, expect } from "vitest";
+import React from "react";
+import { renderToString } from "react-dom/server";
+import { EditorStoreContext } from "../src/editor/store/hooks.js";
+import { BgmTab } from "../src/editor/tabs/sound/BgmTab.js";
 import { watermelonBashGame } from "../src/fixtures/watermelon-bash.js";
 import { trashSortingGame } from "../src/fixtures/trash-sorting.js";
 import { dodgeRockGame } from "../src/fixtures/dodge-rock.js";
@@ -219,6 +223,19 @@ describe("サウンド: タブ", () => {
     expect(tabForPath(["assets", "soundEffects", 0, "frequency"])).toBe("sound");
     expect(tabForPath(["assets", "bgm", "bpm"])).toBe("bgm");
     expect(tabForPath(["assets", "bgm", "tracks", "extra"])).toBe("bgm");
+  });
+});
+
+describe("サウンド: BGMの題名（確認メモ#002）", () => {
+  it("題名は空でもエラーにならず、欄に「（題名なし）」と薄く出す", () => {
+    const game = createEmptyGame("game_test");
+    game.assets.bgm.title = "";
+    const store = createEditorStore(game);
+    expect(store.getState().issues).toEqual([]);
+    // サーバー描画では zustand が「最初の状態」を読むので、いまの状態を読ませる
+    store.getInitialState = store.getState;
+    const html = renderToString(React.createElement(EditorStoreContext.Provider, { value: store }, React.createElement(BgmTab)));
+    expect(html).toContain('placeholder="（題名なし）"');
   });
 });
 
