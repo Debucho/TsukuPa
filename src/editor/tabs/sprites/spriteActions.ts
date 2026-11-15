@@ -1,4 +1,6 @@
 import type { Draft } from "immer";
+import LZString from "lz-string";
+import { buildShareHash, URL_HASH_KEY } from "../../../serializer/index.js";
 import type { GameDefinition } from "../../../schemas/game.js";
 import type { Sprite } from "../../../schemas/sprite.js";
 import type { EditorStore, EditOptions } from "../../store/store.js";
@@ -111,3 +113,17 @@ export function frameSwitchUsage(game: GameDefinition, spriteId: string): number
 
 /** 共有URLの長さがこれを超えたら注意を出す (docs/editor/module4-design.md §4 ⑥) */
 export const SHARE_URL_WARN_LENGTH = 20000;
+
+/**
+ * 共有URLの長さの目安 (ページのURL＋#game=...)
+ * buildShareHash はスキーマ検査に通らないゲーム (入力のエラーがある間) で例外を投げるので、
+ * そのときは検査せずに同じ方法で圧縮した長さを目安にする (バグ#001: 描画中の例外で画面が消えた)
+ */
+export function shareUrlLength(game: GameDefinition, pageUrl: string): number {
+  const base = pageUrl.split("#")[0] ?? "";
+  try {
+    return base.length + buildShareHash(game).length;
+  } catch {
+    return base.length + `#${URL_HASH_KEY}=`.length + LZString.compressToEncodedURIComponent(JSON.stringify(game)).length;
+  }
+}

@@ -2,7 +2,6 @@ import React, { useContext, useDeferredValue, useEffect, useMemo, useState } fro
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Eraser, FlipHorizontal2, FlipVertical2, PaintBucket, Pencil, Pipette, Slash, Square } from "lucide-react";
 import { EditorStoreContext, useEditorStore } from "../../store/hooks.js";
 import { describeReferences, findReferences } from "../../store/references.js";
-import { buildShareHash } from "../../../serializer/index.js";
 import { CheckField, FieldHint, TextField } from "../../fields/Fields.js";
 import { SPRITE_NOTICE } from "../../fields/notices.js";
 import { Dialog } from "../../layout/Dialog.js";
@@ -14,7 +13,7 @@ import { PaletteBar } from "./PaletteBar.js";
 import { FrameStrip } from "./FrameStrip.js";
 import { SpritePreview } from "./SpritePreview.js";
 import { SpriteList } from "./SpriteList.js";
-import { frameSwitchUsage, moveFrame, removeFrame, setFramePixels, SHARE_URL_WARN_LENGTH } from "./spriteActions.js";
+import { frameSwitchUsage, moveFrame, removeFrame, setFramePixels, SHARE_URL_WARN_LENGTH, shareUrlLength } from "./spriteActions.js";
 
 const TOOLS: { id: PixelTool; label: string; icon: React.ReactNode }[] = [
   { id: "pen", label: "ペン", icon: <Pencil className="h-4 w-4" /> },
@@ -68,10 +67,10 @@ export const SpritesTab: React.FC = () => {
 
   // 共有URLの長さの目安 (描いている間は遅らせて計算する)
   const deferredGame = useDeferredValue(game);
-  const shareLength = useMemo(() => {
-    const base = typeof window === "undefined" ? "" : window.location.href.split("#")[0] ?? "";
-    return base.length + buildShareHash(deferredGame).length;
-  }, [deferredGame]);
+  const shareLength = useMemo(
+    () => shareUrlLength(deferredGame, typeof window === "undefined" ? "" : window.location.href),
+    [deferredGame]
+  );
 
   const requestDeleteSprite = (id: string) => {
     const target = game.assets.sprites.find((s) => s.id === id);
