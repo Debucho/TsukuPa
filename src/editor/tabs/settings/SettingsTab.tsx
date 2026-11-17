@@ -206,7 +206,7 @@ export const SettingsTab: React.FC = () => {
             />
             {counters.length === 0 && (
               <p className="text-xs text-amber-300 sm:col-span-3">
-                カウンタは「オブジェクト」タブの「カウンタ」で追加できます。
+                カウンタは「ロジック」タブの「カウンタ」の欄で追加できます。上の「カウンタ」の欄で「＋ 新しいカウンタを作る」を選んでも作れます。
               </p>
             )}
           </div>
