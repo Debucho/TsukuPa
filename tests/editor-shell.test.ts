@@ -88,7 +88,7 @@ describe("エラーの場所 → タブ・選択・表示名", () => {
     expect(tabForPath(["metadata", "title"])).toBe("settings");
     expect(tabForPath(["rules", "timeUpRule", "counterId"])).toBe("settings");
     expect(tabForPath(["objects", 0, "spriteId"])).toBe("objects");
-    expect(tabForPath(["counters", 1, "min"])).toBe("objects");
+    expect(tabForPath(["counters", 1, "min"])).toBe("logic"); // 2026-11-17 カウンタはロジックタブへ
     expect(tabForPath(["events", 2, "actions", 0])).toBe("logic");
     expect(tabForPath(["assets", "sprites", 0, "frames"])).toBe("sprites");
     expect(tabForPath(["assets", "soundEffects", 0])).toBe("sound");

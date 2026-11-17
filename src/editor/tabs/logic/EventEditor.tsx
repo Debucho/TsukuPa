@@ -4,7 +4,7 @@ import type { GameEvent } from "../../../schemas/event.js";
 import type { EditorStore } from "../../store/store.js";
 import { FieldErrors, TextField, useFieldIssues } from "../../fields/Fields.js";
 import { createAction, createCondition, type ActionType, type ConditionType } from "../../logic/defaults.js";
-import { ACTION_OPTIONS, CONDITION_OPTIONS, describeTrigger } from "../../logic/describe.js";
+import { actionOptionsFor, CONDITION_OPTIONS, describeTrigger } from "../../logic/describe.js";
 import { editEvent } from "./eventActions.js";
 import { TriggerEditor } from "./TriggerEditor.js";
 import { ConditionEditor } from "./ConditionEditor.js";
@@ -112,7 +112,7 @@ export const EventEditor: React.FC<EventEditorProps> = ({ store, game, event, in
         action={
           <AddSelect
             label="動作を追加"
-            options={ACTION_OPTIONS.map((o) => ({ value: o.type, label: o.label }))}
+            options={actionOptionsFor(event.trigger.type)}
             onAdd={(type) =>
               editEvent(store, event.id, (draft) =>
                 void draft.actions.push(createAction(type as ActionType, game, event.targetObjectId))

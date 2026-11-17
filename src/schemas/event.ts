@@ -48,6 +48,14 @@ export const TriggerSchema = z.discriminatedUnion("type", [
   z.object({
     type: z.literal("GAME_START"),
   }),
+  /** クリアしたとき (結果表示に移る瞬間に1回。2026-11-17 追加) */
+  z.object({
+    type: z.literal("GAME_CLEARED"),
+  }),
+  /** ミスしたとき (結果表示に移る瞬間に1回。2026-11-17 追加) */
+  z.object({
+    type: z.literal("GAME_FAILED"),
+  }),
 ]);
 
 export type Trigger = z.infer<typeof TriggerSchema>;
@@ -140,12 +148,17 @@ export const ActionSchema = z.discriminatedUnion("type", [
     targetObjectId: z.string().min(1, "Target object ID is required"),
     visible: z.boolean(),
   }),
-  /** スプライトアニメーション/フレーム切り替え */
+  /** スプライトのコマを切り替えて、アニメーションをそのコマで止める */
   z.object({
     type: z.literal("CHANGE_ANIMATION"),
     targetObjectId: z.string().min(1, "Target object ID is required"),
     /** フレームインデックス (0〜3) */
     frameIndex: z.number().int().min(0).max(3),
+  }),
+  /** 止めたアニメーションを、いまのコマから再生する (2026-11-17 追加) */
+  z.object({
+    type: z.literal("PLAY_ANIMATION"),
+    targetObjectId: z.string().min(1, "Target object ID is required"),
   }),
   /** スケール（拡大・縮小）変更 */
   z.object({
@@ -180,6 +193,18 @@ export const ActionSchema = z.discriminatedUnion("type", [
 
 export type Action = z.infer<typeof ActionSchema>;
 
+/** クリア・ミスのあとに起きるきっかけ (結果表示中は動きが止まるので、一瞬で見た目に表れる動作だけ使える) */
+export const RESULT_TRIGGER_TYPES: ReadonlySet<Trigger["type"]> = new Set(["GAME_CLEARED", "GAME_FAILED"]);
+
+/** 「クリアしたとき」「ミスしたとき」で使える動作 */
+export const RESULT_ACTION_TYPES: ReadonlySet<Action["type"]> = new Set([
+  "SET_VISIBILITY",
+  "CHANGE_ANIMATION",
+  "PLAY_ANIMATION",
+  "CHANGE_SCALE",
+  "PLAY_SE",
+]);
+
 /**
  * イベント定義スキーマ
  * オブジェクト単位またはグローバルに登録可能
@@ -203,6 +228,18 @@ export const GameEventSchema = z.object({
   conditions: z.array(ConditionSchema).default([]),
   /** 実行アクションリスト (順番に実行) */
   actions: z.array(ActionSchema).min(1, "Event must contain at least 1 action"),
+}).superRefine((event, ctx) => {
+  if (!RESULT_TRIGGER_TYPES.has(event.trigger.type)) return;
+  event.actions.forEach((action, i) => {
+    if (!RESULT_ACTION_TYPES.has(action.type)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["actions", i, "type"],
+        message: "This action cannot be used after the game is cleared or failed",
+        params: { kind: "resultAction" },
+      });
+    }
+  });
 });
 
 export type GameEvent = z.infer<typeof GameEventSchema>;

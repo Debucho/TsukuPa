@@ -1,3 +1,4 @@
+import { RESULT_ACTION_TYPES } from "../../schemas/event.js";
 import type { Action, ComparisonOperator, Condition, GameEvent, Trigger } from "../../schemas/event.js";
 import type { Counter } from "../../schemas/counter.js";
 import type { InputState, RuntimeGameObject } from "../types.js";
@@ -49,6 +50,22 @@ export class LogicEvaluator {
   }
 
   /**
+   * クリア・ミスが決まったときに1回だけ、「クリアしたとき」「ミスしたとき」のイベントを実行する
+   * 結果表示中は動きが止まるので、一瞬で見た目に表れる動作だけを実行する (スキーマでもほかの動作は弾く)
+   */
+  public static evaluateResult(events: GameEvent[], result: "CLEAR" | "FAIL", ctx: EvaluatorContext): void {
+    const type = result === "CLEAR" ? "GAME_CLEARED" : "GAME_FAILED";
+    for (const event of events) {
+      if (event.trigger.type !== type) continue;
+      if (!LogicEvaluator.checkConditions(event.conditions, ctx)) continue;
+      LogicEvaluator.executeActions(
+        event.actions.filter((a) => RESULT_ACTION_TYPES.has(a.type)),
+        ctx
+      );
+    }
+  }
+
+  /**
    * トリガー評価
    */
   private static checkTrigger(event: GameEvent, ctx: EvaluatorContext): boolean {
@@ -61,6 +78,11 @@ export class LogicEvaluator {
 
       case "GAME_START":
         return ctx.isGameStartFrame;
+
+      // クリア・ミスのあとは evaluateResult で実行する (プレイ中の判定では起きない)
+      case "GAME_CLEARED":
+      case "GAME_FAILED":
+        return false;
 
       case "MOUSE_DOWN": {
         if (!targetObj || !targetObj.visible) return false;
@@ -296,6 +318,15 @@ export class LogicEvaluator {
           if (obj) {
             obj.currentFrameIndex = act.frameIndex;
             obj.animationLocked = true;
+          }
+          break;
+        }
+
+        case "PLAY_ANIMATION": {
+          const obj = ctx.objects.get(act.targetObjectId);
+          if (obj) {
+            obj.animationLocked = false;
+            obj.frameTimer = 0;
           }
           break;
         }

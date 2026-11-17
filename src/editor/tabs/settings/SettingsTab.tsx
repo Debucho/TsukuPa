@@ -1,6 +1,7 @@
-import React, { useId } from "react";
+import React, { useContext, useId } from "react";
 import type { TimeUpRule } from "../../../schemas/rules.js";
-import { useEditorStore } from "../../store/hooks.js";
+import { EditorStoreContext, useEditorStore } from "../../store/hooks.js";
+import { CounterSelectField } from "../logic/ObjectSelectField.js";
 import {
   ColorField,
   FieldErrors,
@@ -34,7 +35,10 @@ const NONE = "";
 export const SettingsTab: React.FC = () => {
   const metadata = useEditorStore((s) => s.game.metadata);
   const rules = useEditorStore((s) => s.game.rules);
-  const counters = useEditorStore((s) => s.game.counters);
+  const store = useContext(EditorStoreContext);
+  if (!store) throw new Error("SettingsTab must be used inside EditorStoreContext.Provider");
+  const game = useEditorStore((s) => s.game);
+  const counters = game.counters;
   const soundEffects = useEditorStore((s) => s.game.assets.soundEffects);
   const updateMetadata = useEditorStore((s) => s.updateMetadata);
   const updateRules = useEditorStore((s) => s.updateRules);
@@ -178,17 +182,13 @@ export const SettingsTab: React.FC = () => {
 
         {timeUp.type === "COUNTER_CHECK" && (
           <div className="grid grid-cols-1 gap-3 rounded-lg border border-slate-800 p-3 sm:grid-cols-3">
-            <SelectField
+            <CounterSelectField
+              store={store}
+              game={game}
               label="カウンタ"
               value={timeUp.counterId}
               path={["rules", "timeUpRule", "counterId"]}
-              options={[
-                ...(counters.some((c) => c.id === timeUp.counterId)
-                  ? []
-                  : [{ value: timeUp.counterId, label: counters.length === 0 ? "（カウンタがありません）" : "選んでください" }]),
-                ...counters.map((c) => ({ value: c.id, label: c.label })),
-              ]}
-              onChange={(v) => updateRules({ timeUpRule: { ...timeUp, counterId: v } })}
+              onChange={(v, key) => updateRules({ timeUpRule: { ...timeUp, counterId: v } }, key ? { coalesceKey: key } : undefined)}
             />
             <SelectField
               label="比べ方"

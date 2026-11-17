@@ -4,6 +4,7 @@ import { inputClass } from "../../fields/Fields.js";
 import { EventList } from "./EventList.js";
 import { EventEditor } from "./EventEditor.js";
 import { EditObjectContext } from "./ObjectSelectField.js";
+import { CounterSection } from "./CounterSection.js";
 
 const ALL = "";
 
@@ -26,6 +27,7 @@ export const LogicTab: React.FC<LogicTabProps> = ({ onEditObject }) => {
   const filterId = useId();
 
   const selectedId = selection?.collection === "events" ? selection.id : null;
+  const selectedCounterId = selection?.collection === "counters" ? selection.id : null;
   const index = game.events.findIndex((e) => e.id === selectedId);
   const event = game.events[index];
   const filterObjectId = filter !== ALL && game.objects.some((o) => o.id === filter) ? filter : null;
@@ -52,6 +54,8 @@ export const LogicTab: React.FC<LogicTabProps> = ({ onEditObject }) => {
         <p className="text-xs text-slate-400">
           イベントは毎フレーム、一覧の上から順に調べます。「きっかけ」が起きて「条件」をすべて満たすと、「動作」を上から順に実行します。
         </p>
+
+        <CounterSection store={store} game={game} selectedCounterId={selectedCounterId} />
 
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-[280px_minmax(0,1fr)]">
           <EventList store={store} game={game} issues={issues} selectedId={selectedId} filterObjectId={filterObjectId} />

@@ -106,6 +106,8 @@ export function createAction(type: ActionType, game: GameDefinition, objectId: s
       return { type, targetObjectId: obj, visible: false };
     case "CHANGE_ANIMATION":
       return { type, targetObjectId: obj, frameIndex: 1 };
+    case "PLAY_ANIMATION":
+      return { type, targetObjectId: obj };
     case "CHANGE_SCALE":
       return { type, targetObjectId: obj, scaleX: 1.5, scaleY: 1.5 };
     case "PLAY_SE":

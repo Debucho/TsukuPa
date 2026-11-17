@@ -7,8 +7,7 @@ import { NumberField, SelectField } from "../../fields/Fields.js";
 import { createCondition, type ConditionType } from "../../logic/defaults.js";
 import { CONDITION_OPTIONS, describeCondition, OPERATOR_LABELS } from "../../logic/describe.js";
 import { editEvent } from "./eventActions.js";
-import { ObjectSelectField } from "./ObjectSelectField.js";
-import { counterOptions } from "./options.js";
+import { CounterSelectField, ObjectSelectField } from "./ObjectSelectField.js";
 
 const OPERATOR_OPTIONS = (Object.keys(OPERATOR_LABELS) as ComparisonOperator[]).map((op) => ({
   value: op,
@@ -89,12 +88,13 @@ export const ConditionEditor: React.FC<ConditionEditorProps> = ({ store, game, e
           />
           {condition.type === "COUNTER_CHECK" && (
             <>
-              <SelectField
+              <CounterSelectField
+                store={store}
+                game={game}
                 label="カウンタ"
                 value={condition.counterId}
                 path={[...base, "counterId"]}
-                options={counterOptions(game, condition.counterId)}
-                onChange={(v) => update((cur) => ({ ...cur, counterId: v }) as Condition)}
+                onChange={(v, key) => update((cur) => ({ ...cur, counterId: v }) as Condition, key)}
               />
               {valueField(condition)}
               {operatorField(condition)}

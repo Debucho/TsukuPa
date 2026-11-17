@@ -14,7 +14,7 @@ import {
   type MoveType,
 } from "../../logic/defaults.js";
 import {
-  ACTION_OPTIONS,
+  actionOptionsFor,
   DEFAULT_CLEAR_MESSAGE,
   DEFAULT_FAIL_MESSAGE,
   describeAction,
@@ -22,8 +22,8 @@ import {
   MOVE_OPTIONS,
 } from "../../logic/describe.js";
 import { editEvent, moveAction, removeAction } from "./eventActions.js";
-import { ObjectSelectField } from "./ObjectSelectField.js";
-import { counterOptions, soundOptions } from "./options.js";
+import { CounterSelectField, ObjectSelectField } from "./ObjectSelectField.js";
+import { soundOptions } from "./options.js";
 
 /** 移動がイベントの起きたフレームだけになるときの補助文 */
 export const MOVE_ONCE_HINT =
@@ -103,7 +103,7 @@ export const ActionEditor: React.FC<ActionEditorProps> = ({ store, game, event, 
             label="動作"
             value={action.type}
             path={[...base, "type"]}
-            options={ACTION_OPTIONS.map((o) => ({ value: o.type, label: o.label }))}
+            options={actionOptionsFor(event.trigger.type, action.type)}
             onChange={(v) => v !== action.type && update(() => createAction(v as ActionType, game, event.targetObjectId))}
           />
 
@@ -159,6 +159,8 @@ export const ActionEditor: React.FC<ActionEditorProps> = ({ store, game, event, 
             </>
           )}
 
+          {action.type === "PLAY_ANIMATION" && targetField(action)}
+
           {action.type === "CHANGE_SCALE" && (
             <>
               {targetField(action)}
@@ -181,12 +183,13 @@ export const ActionEditor: React.FC<ActionEditorProps> = ({ store, game, event, 
 
           {action.type === "MODIFY_COUNTER" && (
             <>
-              <SelectField
+              <CounterSelectField
+                store={store}
+                game={game}
                 label="カウンタ"
                 value={action.counterId}
                 path={[...base, "counterId"]}
-                options={counterOptions(game, action.counterId)}
-                onChange={(v) => update((cur) => ({ ...cur, counterId: v }) as Action)}
+                onChange={(v, key) => update((cur) => ({ ...cur, counterId: v }) as Action, key)}
               />
               <div className="grid grid-cols-2 gap-2">
                 <SelectField

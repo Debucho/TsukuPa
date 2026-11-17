@@ -7,7 +7,8 @@ import { EditorStoreContext } from "../src/editor/store/hooks.js";
 import { CUSTOM_TEMPLATE } from "../src/editor/logic/templates.js";
 import { addBlockedReason, addEvent, editEvent } from "../src/editor/tabs/logic/eventActions.js";
 import { addObject, createObject, createObjectFor, MAX_OBJECTS } from "../src/editor/tabs/objects/objectActions.js";
-import { NEW_OBJECT_VALUE, ObjectSelectField } from "../src/editor/tabs/logic/ObjectSelectField.js";
+import { ObjectSelectField } from "../src/editor/tabs/logic/ObjectSelectField.js";
+import { CREATE_NEW_VALUE } from "../src/editor/fields/CreatableSelectField.js";
 
 /** オブジェクトが1つと、それを対象にしたイベントが1つあるゲーム */
 function storeWithEvent() {
@@ -78,7 +79,7 @@ describe("改善案#003: ロジックから、ないオブジェクトをその�
 
   it("「新しく作る」の選択肢の値は、オブジェクトのIDとして使えない文字を含む（IDと重ならない）", () => {
     const game = structuredClone(watermelonBashGame);
-    game.objects[0]!.id = NEW_OBJECT_VALUE;
+    game.objects[0]!.id = CREATE_NEW_VALUE;
     expect(validateGame(game).some((i) => i.path.join(".") === "objects.0.id")).toBe(true);
   });
 

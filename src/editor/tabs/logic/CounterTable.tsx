@@ -1,30 +1,40 @@
 import React from "react";
-import { Plus, Trash2 } from "lucide-react";
+import { ChevronDown, ChevronRight, Plus, Trash2 } from "lucide-react";
 import type { Counter } from "../../../schemas/counter.js";
 import { useEditorStore } from "../../store/hooks.js";
 import { FieldErrors, FieldHint, NumberField, inputClass, useFieldIssues } from "../../fields/Fields.js";
 import { SHARE_NOTICE } from "../../fields/notices.js";
-import { MAX_COUNTERS } from "./objectActions.js";
+import { MAX_COUNTERS } from "../objects/objectActions.js";
 
 interface CounterTableProps {
   counters: Counter[];
   selectedId: string | null;
   onAdd: () => void;
   onDelete: (id: string) => void;
+  /** 表を開いているか (ロジックタブの上部で、たためるようにする) */
+  open: boolean;
+  onToggle: () => void;
 }
 
 /**
  * カウンタの表: 1行1カウンタ (名前・初期値・最小値・最大値・画面に表示するか)
+ * ロジックタブの上部に置き、見出しを押すとたためる (2026-11-17 オブジェクトタブから移した)
  */
-export const CounterTable: React.FC<CounterTableProps> = ({ counters, selectedId, onAdd, onDelete }) => {
+export const CounterTable: React.FC<CounterTableProps> = ({ counters, selectedId, onAdd, onDelete, open, onToggle }) => {
   const full = counters.length >= MAX_COUNTERS;
   const listIssues = useFieldIssues(["counters"]);
 
   return (
     <section aria-labelledby="counter-table-title" className="flex flex-col gap-3">
       <div className="flex items-center justify-between gap-2">
-        <h3 id="counter-table-title" className="text-sm font-extrabold text-white">
-          カウンタ <span className="text-xs font-bold text-slate-400 tabular-nums">{counters.length}/{MAX_COUNTERS}</span>
+        <h3 id="counter-table-title" className="min-w-0 text-sm font-extrabold text-white">
+          <button onClick={onToggle} aria-expanded={open} className="flex min-w-0 items-center gap-1 text-left hover:text-sky-200">
+            {open ? <ChevronDown className="h-4 w-4 shrink-0" /> : <ChevronRight className="h-4 w-4 shrink-0" />}
+            カウンタ <span className="text-xs font-bold text-slate-400 tabular-nums">{counters.length}/{MAX_COUNTERS}</span>
+            {!open && counters.length > 0 && (
+              <span className="truncate text-xs font-normal text-slate-400">{counters.map((c) => c.label).join("・")}</span>
+            )}
+          </button>
         </h3>
         <button
           onClick={onAdd}
@@ -36,10 +46,10 @@ export const CounterTable: React.FC<CounterTableProps> = ({ counters, selectedId
           追加
         </button>
       </div>
-      <FieldHint>{SHARE_NOTICE}</FieldHint>
       <FieldErrors issues={listIssues} />
+      {open && <FieldHint>{SHARE_NOTICE}</FieldHint>}
 
-      {counters.length === 0 ? (
+      {!open ? null : counters.length === 0 ? (
         <p className="rounded-lg border border-dashed border-slate-700 p-3 text-xs text-slate-400">
           まだカウンタがありません。クリックした回数やのこり回数を数えたいときに追加します。
         </p>
