@@ -7,7 +7,8 @@ import { NumberField, SelectField } from "../../fields/Fields.js";
 import { createCondition, type ConditionType } from "../../logic/defaults.js";
 import { CONDITION_OPTIONS, describeCondition, OPERATOR_LABELS } from "../../logic/describe.js";
 import { editEvent } from "./eventActions.js";
-import { counterOptions, objectOptions } from "./options.js";
+import { ObjectSelectField } from "./ObjectSelectField.js";
+import { counterOptions } from "./options.js";
 
 const OPERATOR_OPTIONS = (Object.keys(OPERATOR_LABELS) as ComparisonOperator[]).map((op) => ({
   value: op,
@@ -63,12 +64,13 @@ export const ConditionEditor: React.FC<ConditionEditorProps> = ({ store, game, e
   );
 
   const objectField = (c: Extract<Condition, { objectId: string }>) => (
-    <SelectField
+    <ObjectSelectField
+      store={store}
+      game={game}
       label="オブジェクト"
       value={c.objectId}
       path={[...base, "objectId"]}
-      options={objectOptions(game, c.objectId)}
-      onChange={(v) => update((cur) => ({ ...cur, objectId: v }) as Condition)}
+      onChange={(v, key) => update((cur) => ({ ...cur, objectId: v }) as Condition, key)}
     />
   );
 

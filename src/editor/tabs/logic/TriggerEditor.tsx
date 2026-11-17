@@ -6,7 +6,8 @@ import { NumberField, SelectField } from "../../fields/Fields.js";
 import { switchTrigger, TRIGGERS_WITH_TARGET, type TriggerType } from "../../logic/defaults.js";
 import { TRIGGER_OPTIONS } from "../../logic/describe.js";
 import { editEvent } from "./eventActions.js";
-import { counterOptions, objectOptions } from "./options.js";
+import { ObjectSelectField } from "./ObjectSelectField.js";
+import { counterOptions } from "./options.js";
 
 interface TriggerEditorProps {
   store: EditorStore;
@@ -43,25 +44,32 @@ export const TriggerEditor: React.FC<TriggerEditorProps> = ({ store, game, event
       />
 
       {TRIGGERS_WITH_TARGET.has(trigger.type) && (
-        <SelectField
+        <ObjectSelectField
+          store={store}
+          game={game}
           label={trigger.type === "DROP" ? "ドラッグするもの" : "対象"}
           value={event.targetObjectId ?? ""}
           path={[...base, "targetObjectId"]}
-          options={objectOptions(game, event.targetObjectId)}
-          onChange={(v) => editEvent(store, event.id, (draft) => void (draft.targetObjectId = v))}
+          onChange={(v, key) => editEvent(store, event.id, (draft) => void (draft.targetObjectId = v), key ? { coalesceKey: key } : undefined)}
         />
       )}
 
       {(trigger.type === "DROP" || trigger.type === "COLLISION") && (
-        <SelectField
+        <ObjectSelectField
+          store={store}
+          game={game}
           label={trigger.type === "DROP" ? "落とす先" : "ぶつかる相手"}
           value={trigger.withObjectId}
           path={[...base, "trigger", "withObjectId"]}
-          options={objectOptions(game, trigger.withObjectId)}
-          onChange={(v) =>
-            editEvent(store, event.id, (draft) => {
-              if (draft.trigger.type === "DROP" || draft.trigger.type === "COLLISION") draft.trigger.withObjectId = v;
-            })
+          onChange={(v, key) =>
+            editEvent(
+              store,
+              event.id,
+              (draft) => {
+                if (draft.trigger.type === "DROP" || draft.trigger.type === "COLLISION") draft.trigger.withObjectId = v;
+              },
+              key ? { coalesceKey: key } : undefined
+            )
           }
         />
       )}

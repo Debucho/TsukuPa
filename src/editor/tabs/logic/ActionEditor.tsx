@@ -22,7 +22,8 @@ import {
   MOVE_OPTIONS,
 } from "../../logic/describe.js";
 import { editEvent, moveAction, removeAction } from "./eventActions.js";
-import { counterOptions, objectOptions, soundOptions } from "./options.js";
+import { ObjectSelectField } from "./ObjectSelectField.js";
+import { counterOptions, soundOptions } from "./options.js";
 
 /** 移動がイベントの起きたフレームだけになるときの補助文 */
 export const MOVE_ONCE_HINT =
@@ -64,12 +65,13 @@ export const ActionEditor: React.FC<ActionEditorProps> = ({ store, game, event, 
     update((cur) => (cur.type === "MOVE" ? { ...cur, movement: patch(cur.movement) } : cur), coalesceKey);
 
   const targetField = (a: Extract<Action, { targetObjectId: string }>) => (
-    <SelectField
+    <ObjectSelectField
+      store={store}
+      game={game}
       label="対象"
       value={a.targetObjectId}
       path={[...base, "targetObjectId"]}
-      options={objectOptions(game, a.targetObjectId)}
-      onChange={(v) => update((cur) => ({ ...cur, targetObjectId: v }) as Action)}
+      onChange={(v, key) => update((cur) => ({ ...cur, targetObjectId: v }) as Action, key)}
     />
   );
 
@@ -118,6 +120,7 @@ export const ActionEditor: React.FC<ActionEditorProps> = ({ store, game, event, 
                 }
               />
               <MovementFields
+                store={store}
                 game={game}
                 movement={action.movement}
                 path={[...base, "movement"]}
@@ -269,6 +272,7 @@ export function frameCountOf(game: GameDefinition, objectId: string): number | n
 }
 
 interface MovementFieldsProps {
+  store: EditorStore;
   game: GameDefinition;
   movement: Movement;
   path: (string | number)[];
@@ -277,7 +281,7 @@ interface MovementFieldsProps {
 }
 
 /** 動き方ごとの欄 (速さ・向き・追いかける相手) */
-const MovementFields: React.FC<MovementFieldsProps> = ({ game, movement, path, onChange, onBlur }) => {
+const MovementFields: React.FC<MovementFieldsProps> = ({ store, game, movement, path, onChange, onBlur }) => {
   const speed = (
     <NumberField
       label="速さ（1フレームに動くpx）"
@@ -337,12 +341,14 @@ const MovementFields: React.FC<MovementFieldsProps> = ({ game, movement, path, o
   if (movement.moveType === "HOMING") {
     return (
       <>
-        <SelectField
+        <ObjectSelectField
+          store={store}
+          game={game}
           label="追いかける相手"
           value={movement.targetId}
           path={[...path, "targetId"]}
-          options={objectOptions(game, movement.targetId, [{ value: "MOUSE", label: "マウス" }])}
-          onChange={(v) => onChange((m) => (m.moveType === "HOMING" ? { ...m, targetId: v } : m))}
+          extra={[{ value: "MOUSE", label: "マウス" }]}
+          onChange={(v, key) => onChange((m) => (m.moveType === "HOMING" ? { ...m, targetId: v } : m), key)}
         />
         {speed}
       </>

@@ -7,6 +7,7 @@ import { issuesAt } from "../../store/validation.js";
 import { summarizeEvent } from "../../logic/describe.js";
 import { CUSTOM_TEMPLATE, EVENT_TEMPLATES, type EventTemplate } from "../../logic/templates.js";
 import { addBlockedReason, addEvent, MAX_EVENTS, moveEvent } from "./eventActions.js";
+import { createObject } from "../objects/objectActions.js";
 
 interface EventListProps {
   store: EditorStore;
@@ -98,7 +99,18 @@ export const EventList: React.FC<EventListProps> = ({ store, game, issues, selec
           )}
         </div>
       </div>
-      {blocked && <p className="text-xs text-amber-300">{blocked}</p>}
+      {blocked && (
+        <div className="flex flex-wrap items-center gap-2">
+          <p className="text-xs text-amber-300">{blocked}</p>
+          {game.objects.length === 0 && (
+            // その場でオブジェクトを置き、ひな形から作れるようにする (改善案#003)
+            <button onClick={() => createObject(store)} className={smallButton}>
+              <Plus className="h-3.5 w-3.5" />
+              オブジェクトを置く
+            </button>
+          )}
+        </div>
+      )}
 
       {entries.length === 0 ? (
         <p className="rounded-lg border border-dashed border-slate-700 p-3 text-xs text-slate-400">
