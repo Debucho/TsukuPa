@@ -81,7 +81,7 @@ describe("ロジック: 日本語の文での表示", () => {
     expect(
       describeAction({ type: "MOVE", targetObjectId: "obj_watermelon", movement: { moveType: "HOMING", targetId: "MOUSE", speed: 8 } }, game)
     ).toBe("Watermelonをマウスへ速さ8で追いかけさせる");
-    expect(describeAction({ type: "CHANGE_ANIMATION", targetObjectId: "obj_watermelon", frameIndex: 0 }, game)).toBe("Watermelonを1コマ目にする");
+    expect(describeAction({ type: "CHANGE_ANIMATION", targetObjectId: "obj_watermelon", frameIndex: 0 }, game)).toBe("Watermelonを1コマ目で止める");
     expect(describeAction({ type: "GAME_CLEAR" }, game)).toBe("クリアにする（「クリア！」）");
     expect(describeAction({ type: "GAME_FAIL", message: "あたった！" }, game)).toBe("ミスにする（「あたった！」）");
     expect(describeAction({ type: "PLAY_SE", soundId: "se_none" }, game)).toBe("効果音「se_none（見つかりません）」を鳴らす");
@@ -103,9 +103,9 @@ describe("ロジック: 日本語の文での表示", () => {
   });
 
   it("選択肢はスキーマの種類をすべて含む", () => {
-    expect(TRIGGER_OPTIONS).toHaveLength(9);
+    expect(TRIGGER_OPTIONS).toHaveLength(11);
     expect(CONDITION_OPTIONS).toHaveLength(3);
-    expect(ACTION_OPTIONS).toHaveLength(8);
+    expect(ACTION_OPTIONS).toHaveLength(9);
   });
 });
 
@@ -125,7 +125,13 @@ describe("ロジック: 既定値", () => {
   it("どのきっかけに切り替えても、参照先があればスキーマ検査を通る", () => {
     for (const { type } of TRIGGER_OPTIONS) {
       const next = { ...base, ...switchTrigger(base, type as TriggerType, game) };
-      expect(validateGame(withEvent(game, next)), type).toEqual([]);
+      const issues = validateGame(withEvent(game, next));
+      if (type === "GAME_CLEARED" || type === "GAME_FAILED") {
+        // 動作「クリアにする」は、クリア・ミスのあとでは使えないのでエラーになる (2026-11-17)
+        expect(issues.map((i) => i.params?.kind), type).toEqual(["resultAction"]);
+      } else {
+        expect(issues, type).toEqual([]);
+      }
     }
   });
 

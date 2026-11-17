@@ -3,7 +3,7 @@
 当初仕様書（リポジトリ直下の2つの仕様書）と現在の実装の差分をまとめます。
 **食い違いがあるときは実装（`src/schemas`、`src/runtime`）が正**です。仕様書本体は当初の記録として残し、差分はこのファイルで管理します。
 
-最終確認: 2026-10-30
+最終確認: 2026-11-17
 
 ## コアデータ構造（JSONスキーマ）仕様書との差分
 
@@ -13,8 +13,9 @@
 | エディタ補助情報のキー名 | `editorMetadata`（Drive STATUS の表記） | `editor`（任意項目） | `src/schemas/editor.ts` |
 | タイムアップ判定 | `TIMEOUT_CLEAR` / `COUNTER_CHECK` | `TIMEOUT_FAIL` を追加（既定値）。`COUNTER_CHECK` の比較は `>=` / `==` / `<=` | `src/schemas/rules.ts` |
 | ルールの追加項目 | なし | `instruction`（開始時の指示文、最大20文字、既定「クリアしろ！」）、`clearSoundId`、`failSoundId` | `src/schemas/rules.ts` |
-| トリガー | 6種（MOUSE_DOWN, MOUSE_HOLD, MOUSE_UP, DRAGGING, DROP/COLLISION, COUNTER_REACHED） | `TICK`（毎フレーム）と `GAME_START`（開始時）を追加 | `src/schemas/event.ts` |
+| トリガー | 6種（MOUSE_DOWN, MOUSE_HOLD, MOUSE_UP, DRAGGING, DROP/COLLISION, COUNTER_REACHED） | `TICK`（毎フレーム）と `GAME_START`（開始時）を追加。2026-11-17 に `GAME_CLEARED`（クリアしたとき）と `GAME_FAILED`（ミスしたとき）を追加。この2つのイベントでは、動作は `SET_VISIBILITY`・`CHANGE_ANIMATION`・`PLAY_ANIMATION`・`CHANGE_SCALE`・`PLAY_SE` だけを使える（スキーマで検査） | `src/schemas/event.ts` |
 | 条件 | カウンタ比較（`==` `>=` `<=` `!=`）、表示状態 | 比較演算子に `>` `<` を追加。`OBJECT_POSITION`（x/y座標の比較）を追加 | `src/schemas/event.ts` |
+| アニメーションの制御 | フレーム切り替え | `CHANGE_ANIMATION` はそのコマで止める（画面では「コマを切り替えて止める」）。2026-11-17 に `PLAY_ANIMATION`（止めたアニメーションを再生する）と、オブジェクトの `startAnimationStopped`（最初は止めておく。省略可）を追加 | `src/schemas/event.ts`, `src/schemas/object.ts` |
 | MOVE（直線） | 速度・角度 | `wrap`（画面外に出たら反対側のランダム位置から再登場）を追加 | `src/schemas/event.ts` |
 | カウンタ操作 | +1 / -1 / 値代入 | `ADD` / `SUB` / `SET` と任意の整数 `value` | `src/schemas/event.ts` |
 | イベントの実行対象 | オブジェクトに紐づく、または全体 | `targetObjectId`（全体の場合は `null`）。`conditions` はAND評価、`actions` は1個以上 | `src/schemas/event.ts` |

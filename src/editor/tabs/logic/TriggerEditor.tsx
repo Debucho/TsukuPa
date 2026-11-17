@@ -2,11 +2,12 @@ import React from "react";
 import type { GameDefinition } from "../../../schemas/game.js";
 import type { GameEvent } from "../../../schemas/event.js";
 import type { EditorStore } from "../../store/store.js";
-import { NumberField, SelectField } from "../../fields/Fields.js";
+import { FieldHint, NumberField, SelectField } from "../../fields/Fields.js";
+import { RESULT_TRIGGER_TYPES } from "../../../schemas/event.js";
 import { switchTrigger, TRIGGERS_WITH_TARGET, type TriggerType } from "../../logic/defaults.js";
 import { TRIGGER_OPTIONS } from "../../logic/describe.js";
 import { editEvent } from "./eventActions.js";
-import { counterOptions, objectOptions } from "./options.js";
+import { CounterSelectField, ObjectSelectField } from "./ObjectSelectField.js";
 
 interface TriggerEditorProps {
   store: EditorStore;
@@ -43,40 +44,53 @@ export const TriggerEditor: React.FC<TriggerEditorProps> = ({ store, game, event
       />
 
       {TRIGGERS_WITH_TARGET.has(trigger.type) && (
-        <SelectField
+        <ObjectSelectField
+          store={store}
+          game={game}
           label={trigger.type === "DROP" ? "ドラッグするもの" : "対象"}
           value={event.targetObjectId ?? ""}
           path={[...base, "targetObjectId"]}
-          options={objectOptions(game, event.targetObjectId)}
-          onChange={(v) => editEvent(store, event.id, (draft) => void (draft.targetObjectId = v))}
+          onChange={(v, key) => editEvent(store, event.id, (draft) => void (draft.targetObjectId = v), key ? { coalesceKey: key } : undefined)}
         />
       )}
 
       {(trigger.type === "DROP" || trigger.type === "COLLISION") && (
-        <SelectField
+        <ObjectSelectField
+          store={store}
+          game={game}
           label={trigger.type === "DROP" ? "落とす先" : "ぶつかる相手"}
           value={trigger.withObjectId}
           path={[...base, "trigger", "withObjectId"]}
-          options={objectOptions(game, trigger.withObjectId)}
-          onChange={(v) =>
-            editEvent(store, event.id, (draft) => {
-              if (draft.trigger.type === "DROP" || draft.trigger.type === "COLLISION") draft.trigger.withObjectId = v;
-            })
+          onChange={(v, key) =>
+            editEvent(
+              store,
+              event.id,
+              (draft) => {
+                if (draft.trigger.type === "DROP" || draft.trigger.type === "COLLISION") draft.trigger.withObjectId = v;
+              },
+              key ? { coalesceKey: key } : undefined
+            )
           }
         />
       )}
 
       {trigger.type === "COUNTER_REACHED" && (
         <>
-          <SelectField
+          <CounterSelectField
+            store={store}
+            game={game}
             label="カウンタ"
             value={trigger.counterId}
             path={[...base, "trigger", "counterId"]}
-            options={counterOptions(game, trigger.counterId)}
-            onChange={(v) =>
-              editEvent(store, event.id, (draft) => {
-                if (draft.trigger.type === "COUNTER_REACHED") draft.trigger.counterId = v;
-              })
+            onChange={(v, key) =>
+              editEvent(
+                store,
+                event.id,
+                (draft) => {
+                  if (draft.trigger.type === "COUNTER_REACHED") draft.trigger.counterId = v;
+                },
+                key ? { coalesceKey: key } : undefined
+              )
             }
           />
           <NumberField
@@ -96,6 +110,15 @@ export const TriggerEditor: React.FC<TriggerEditorProps> = ({ store, game, event
             onBlur={endCoalesce}
           />
         </>
+      )}
+
+      {RESULT_TRIGGER_TYPES.has(trigger.type) && (
+        <div className="sm:col-span-2">
+          <FieldHint>
+            {trigger.type === "GAME_CLEARED" ? "クリア" : "ミス"}
+            が決まった瞬間に1回だけ実行します。結果を表示している間は動きが止まるので、使える動作は「見せる／隠す」「コマを切り替えて止める」「アニメーションを再生する」「大きさを変える」「効果音を鳴らす」です。
+          </FieldHint>
+        </div>
       )}
     </div>
   );

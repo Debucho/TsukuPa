@@ -23,8 +23,9 @@ export function tabForPath(path: Path): EditorTab {
   const [head, second] = path;
   switch (head) {
     case "objects":
-    case "counters":
       return "objects";
+    // カウンタは 2026-11-17 にロジックタブへ移した
+    case "counters":
     case "events":
       return "logic";
     case "assets":

@@ -183,7 +183,12 @@ const EditorScreen: React.FC<{ store: EditorStore; onOpenPlayer: () => void; ini
                 }}
               />
             ) : tab === "logic" ? (
-              <LogicTab />
+              <LogicTab
+                onEditObject={(id) => {
+                  store.getState().select({ collection: "objects", id });
+                  setTab("objects");
+                }}
+              />
             ) : tab === "sprites" ? (
               <SpritesTab />
             ) : tab === "sound" ? (

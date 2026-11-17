@@ -53,6 +53,8 @@ export const GameObjectSchema = z.object({
   localCounter: z.number().int().default(0),
   /** 描画レイヤー順 (0: 最背面 〜 100: 最前面) */
   layer: z.number().int().min(0).max(100).default(10),
+  /** アニメーションを最初は止めておく (1コマ目で止まる。省略は回す。2026-11-17 追加) */
+  startAnimationStopped: z.boolean().optional(),
 });
 
 export type GameObject = z.infer<typeof GameObjectSchema>;

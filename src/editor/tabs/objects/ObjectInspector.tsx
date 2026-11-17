@@ -88,6 +88,13 @@ export const ObjectInspector: React.FC<ObjectInspectorProps> = ({
       </div>
 
       <CheckField label="最初から表示する" checked={object.visible} onChange={(v) => set({ visible: v })} />
+      <CheckField
+        label="アニメーションを最初は止めておく"
+        checked={object.startAnimationStopped === true}
+        // 止めないときは項目ごと省く (以前のデータと同じ形にして、共有URLを短く保つ)
+        onChange={(v) => set({ startAnimationStopped: v ? true : undefined })}
+        hint="1コマ目で止まります。ロジックの「アニメーションを再生する」で動き出します。"
+      />
 
       <div className="flex flex-col">
         <div className="mb-1 flex items-center justify-between gap-2">

@@ -1,4 +1,5 @@
 import type { GameDefinition } from "../../schemas/game.js";
+import { RESULT_ACTION_TYPES, RESULT_TRIGGER_TYPES } from "../../schemas/event.js";
 import type { Action, ComparisonOperator, Condition, GameEvent, Trigger } from "../../schemas/event.js";
 import type { ActionType, ConditionType, Movement, MoveType, TriggerType } from "./defaults.js";
 
@@ -18,6 +19,8 @@ export const TRIGGER_OPTIONS: { type: TriggerType; label: string; group: string 
   { type: "COUNTER_REACHED", label: "カウンタがちょうど○になったとき", group: "カウンタ" },
   { type: "GAME_START", label: "ゲームが始まったとき", group: "時間" },
   { type: "TICK", label: "ずっと（毎フレーム）", group: "時間" },
+  { type: "GAME_CLEARED", label: "クリアしたとき", group: "結果" },
+  { type: "GAME_FAILED", label: "ミスしたとき", group: "結果" },
 ];
 
 export const CONDITION_OPTIONS: { type: ConditionType; label: string }[] = [
@@ -29,13 +32,24 @@ export const CONDITION_OPTIONS: { type: ConditionType; label: string }[] = [
 export const ACTION_OPTIONS: { type: ActionType; label: string }[] = [
   { type: "MOVE", label: "動かす" },
   { type: "SET_VISIBILITY", label: "見せる／隠す" },
-  { type: "CHANGE_ANIMATION", label: "コマを切り替える" },
+  { type: "CHANGE_ANIMATION", label: "コマを切り替えて止める" },
+  { type: "PLAY_ANIMATION", label: "アニメーションを再生する" },
   { type: "CHANGE_SCALE", label: "大きさを変える" },
   { type: "PLAY_SE", label: "効果音を鳴らす" },
   { type: "MODIFY_COUNTER", label: "カウンタを変える" },
   { type: "GAME_CLEAR", label: "クリアにする" },
   { type: "GAME_FAIL", label: "ミスにする" },
 ];
+
+/**
+ * きっかけに合う動作の選択肢。「クリアしたとき」「ミスしたとき」では、一瞬で見た目に表れる動作だけ
+ * current (いま選ばれている動作) は、合わなくても残す (エラーとして見せるため)
+ */
+export function actionOptionsFor(trigger: TriggerType, current?: ActionType): { value: string; label: string }[] {
+  return ACTION_OPTIONS.filter((o) => !RESULT_TRIGGER_TYPES.has(trigger) || RESULT_ACTION_TYPES.has(o.type) || o.type === current).map(
+    (o) => ({ value: o.type, label: o.label })
+  );
+}
 
 export const MOVE_OPTIONS: { type: MoveType; label: string }[] = [
   { type: "LINEAR", label: "まっすぐ" },
@@ -113,6 +127,10 @@ export function describeTrigger(trigger: Trigger, targetObjectId: string | null,
       return "ゲームが始まったとき";
     case "TICK":
       return "ずっと（毎フレーム）";
+    case "GAME_CLEARED":
+      return "クリアしたとき";
+    case "GAME_FAILED":
+      return "ミスしたとき";
   }
 }
 
@@ -149,7 +167,9 @@ export function describeAction(action: Action, game: GameDefinition): string {
     case "SET_VISIBILITY":
       return `${objectName(game, action.targetObjectId)}を${action.visible ? "見せる" : "隠す"}`;
     case "CHANGE_ANIMATION":
-      return `${objectName(game, action.targetObjectId)}を${action.frameIndex + 1}コマ目にする`;
+      return `${objectName(game, action.targetObjectId)}を${action.frameIndex + 1}コマ目で止める`;
+    case "PLAY_ANIMATION":
+      return `${objectName(game, action.targetObjectId)}のアニメーションを再生する`;
     case "CHANGE_SCALE":
       return `${objectName(game, action.targetObjectId)}の大きさを横${action.scaleX}倍・縦${action.scaleY}倍にする`;
     case "PLAY_SE":
@@ -172,6 +192,7 @@ const ACTION_SHORT: Record<ActionType, string> = {
   MOVE: "動かす",
   SET_VISIBILITY: "見せる／隠す",
   CHANGE_ANIMATION: "コマ",
+  PLAY_ANIMATION: "再生",
   CHANGE_SCALE: "大きさ",
   PLAY_SE: "効果音",
   MODIFY_COUNTER: "カウンタ",

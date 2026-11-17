@@ -14,6 +14,35 @@ import { LogicEvaluator, type EvaluatorContext } from "./evaluator.js";
 /**
  * ツクパ 10秒ゲーム最小実行エンジン
  */
+
+/**
+ * ゲーム定義のオブジェクトから、プレイ中のオブジェクトを作る
+ */
+export function createRuntimeObject(orig: GameDefinition["objects"][number]): RuntimeGameObject {
+  return {
+    id: orig.id,
+    name: orig.name,
+    x: orig.x,
+    y: orig.y,
+    width: orig.width,
+    height: orig.height,
+    visible: orig.visible,
+    spriteId: orig.spriteId,
+    currentFrameIndex: 0,
+    frameTimer: 0,
+    // 「アニメーションを最初は止めておく」なら1コマ目で止めておく
+    animationLocked: orig.startAnimationStopped === true,
+    scaleX: 1,
+    scaleY: 1,
+    localCounter: orig.localCounter,
+    layer: orig.layer,
+    collider: { ...orig.collider },
+    isDragging: false,
+    wanderAngle: Math.random() * Math.PI * 2,
+    wanderTimer: 0,
+  };
+}
+
 export class GameEngine {
   private gameDef: GameDefinition | null = null;
   private canvas: HTMLCanvasElement | null = null;
@@ -103,26 +132,7 @@ export class GameEngine {
     // 1. オブジェクト初期化
     this.objects.clear();
     this.gameDef.objects.forEach((orig) => {
-      const obj: RuntimeGameObject = {
-        id: orig.id,
-        name: orig.name,
-        x: orig.x,
-        y: orig.y,
-        width: orig.width,
-        height: orig.height,
-        visible: orig.visible,
-        spriteId: orig.spriteId,
-        currentFrameIndex: 0,
-        frameTimer: 0,
-        scaleX: 1,
-        scaleY: 1,
-        localCounter: orig.localCounter,
-        layer: orig.layer,
-        collider: { ...orig.collider },
-        isDragging: false,
-        wanderAngle: Math.random() * Math.PI * 2,
-        wanderTimer: 0,
-      };
+      const obj = createRuntimeObject(orig);
       this.objects.set(obj.id, obj);
     });
 
@@ -363,6 +373,11 @@ export class GameEngine {
     // まだクリア/失敗になっておらず、時間切れになった場合の勝敗判定
     if (this.state === "PLAYING" && this.remainingSeconds <= 0) {
       this.handleTimeout();
+    }
+
+    // このフレームでクリア/失敗が決まったら、「クリアしたとき」「ミスしたとき」を1回だけ実行する
+    if (this.state === "CLEAR" || this.state === "FAIL") {
+      LogicEvaluator.evaluateResult(this.gameDef.events, this.state, ctx);
     }
   }
 

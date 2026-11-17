@@ -125,6 +125,7 @@ export function issueMessage(issue: ValidationIssue): string {
 
   // スキーマの refine で項目を決め打ちしているもの
   if (issue.code === "custom") {
+    if (params && params.kind === "resultAction") return "「クリアしたとき」「ミスしたとき」では使えない動作です。ほかの動作に変えてください";
     if (key === "counters.*.min") return "最小値は最大値以下にしてください";
     if (key === "counters.*.initialValue") return "初期値は最小値から最大値までの間にしてください";
     if (key.endsWith(".id")) return "同じIDがほかにもあります";
