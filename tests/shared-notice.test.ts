@@ -1,10 +1,12 @@
 import { describe, it, expect } from "vitest";
+import { readFileSync } from "node:fs";
 import React from "react";
 import { renderToString } from "react-dom/server";
 import { dodgeRockGame } from "../src/fixtures/dodge-rock.js";
 import { watermelonBashGame } from "../src/fixtures/watermelon-bash.js";
 import { trashSortingGame } from "../src/fixtures/trash-sorting.js";
-import { buildShareHash } from "../src/serializer/index.js";
+import { buildShareHash, compressGameToUrlSafe, parseGameFromHash } from "../src/serializer/index.js";
+import { BlocklistSchema, gameKey, isGameBlocked, loadBlocklist } from "../src/sharing/blocklist.js";
 import { resolveInitialMode } from "../src/appMode.js";
 import { SharedGameNotice } from "../src/sharing/SharedGameNotice.js";
 import { REPORT_FORM_URL, isReportFormPlaceholder } from "../src/sharing/report.js";
@@ -49,5 +51,58 @@ describe("サンプルのBGMの題名 (#7)", () => {
     for (const game of [watermelonBashGame, trashSortingGame, dodgeRockGame]) {
       expect(game.assets.bgm.title).toBe(game.metadata.title);
     }
+  });
+});
+
+describe("表示しないリスト (docs/blocklist-design.md)", () => {
+  const okResponse = (body: unknown) => (async () => new Response(JSON.stringify(body), { status: 200 })) as unknown as typeof fetch;
+
+  it("同じゲームなら、新旧どちらの形式のURLでも同じキーになる", async () => {
+    const fromNew = parseGameFromHash(buildShareHash(dodgeRockGame))!;
+    const fromOld = parseGameFromHash(`#${compressGameToUrlSafe(dodgeRockGame)}`)!;
+    const key = await gameKey(fromNew);
+    expect(key).toMatch(/^[0-9a-f]{64}$/);
+    expect(await gameKey(fromOld)).toBe(key);
+  });
+
+  it("1文字でも変えたゲームは別のキーになる", async () => {
+    const changed = structuredClone(dodgeRockGame);
+    changed.metadata.title += "！";
+    expect(await gameKey(changed)).not.toBe(await gameKey(dodgeRockGame));
+  });
+
+  it("リストにあるゲームだけを表示しない", async () => {
+    const key = await gameKey(dodgeRockGame);
+    const list = await loadBlocklist(okResponse({ version: 1, blocked: [{ sha256: key, added: "2026-12-01" }] }));
+    expect(await isGameBlocked(dodgeRockGame, list)).toBe(true);
+    expect(await isGameBlocked(watermelonBashGame, list)).toBe(false);
+  });
+
+  it("リストが読めないとき（通信の失敗・ファイルがない・形が違う）は止めない", async () => {
+    const failed = (async () => {
+      throw new Error("offline");
+    }) as unknown as typeof fetch;
+    const notFound = (async () => new Response("", { status: 404 })) as unknown as typeof fetch;
+    for (const fetchFn of [failed, notFound, okResponse({ version: 2 }), okResponse({ version: 1, blocked: [{ sha256: "abc", added: "x" }] })]) {
+      const list = await loadBlocklist(fetchFn);
+      expect(list).toBeNull();
+      expect(await isGameBlocked(dodgeRockGame, list)).toBe(false);
+    }
+  });
+
+  it("サイトに置く最初のリストは空で、形が正しい", () => {
+    const file = JSON.parse(readFileSync(new URL("../public/blocklist.json", import.meta.url), "utf8"));
+    expect(BlocklistSchema.parse(file).blocked).toEqual([]);
+  });
+});
+
+describe("ライセンスの表示", () => {
+  it("配布物に入るライブラリのライセンス文と、同梱フォントのライセンス文を公開ファイルに置く", () => {
+    const notices = readFileSync(new URL("../public/licenses/THIRD_PARTY_NOTICES.txt", import.meta.url), "utf8");
+    for (const name of ["immer", "lucide-react", "lz-string", "react", "react-dom", "scheduler", "zod", "zustand"]) {
+      expect(notices).toContain(`\n${name} `);
+    }
+    const ofl = readFileSync(new URL("../public/licenses/noto-sans-jp-OFL.txt", import.meta.url), "utf8");
+    expect(ofl).toContain("SIL Open Font License, Version 1.1");
   });
 });

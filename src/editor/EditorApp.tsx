@@ -11,6 +11,7 @@ import { EDITOR_TABS, selectionForPath, tabForPath, type EditorTab } from "./iss
 import { isTextInputTarget, matchShortcut } from "./shortcuts.js";
 import { buildShareUrl, exportFileName, parseGameJson, serializeGameJson } from "./io/gameFiles.js";
 import { EditorHeader, type MenuAction } from "./layout/EditorHeader.js";
+import { LicenseLinks } from "../sharing/LicenseLinks.js";
 import { IssuePanel } from "./layout/IssuePanel.js";
 import { SettingsTab } from "./tabs/settings/SettingsTab.js";
 import { ObjectsTab } from "./tabs/objects/ObjectsTab.js";
@@ -61,7 +62,8 @@ export const EditorApp: React.FC<EditorAppProps> = ({ storage, onOpenPlayer, ini
 type PendingDialog =
   | { kind: "replace"; title: string; game: GameDefinition }
   | { kind: "share"; url: string }
-  | { kind: "notice"; title: string; message: string };
+  | { kind: "notice"; title: string; message: string }
+  | { kind: "licenses" };
 
 const EditorScreen: React.FC<{ store: EditorStore; onOpenPlayer: () => void; initialNotice?: string }> = ({
   store,
@@ -115,6 +117,9 @@ const EditorScreen: React.FC<{ store: EditorStore; onOpenPlayer: () => void; ini
       }
       case "player":
         onOpenPlayer();
+        break;
+      case "licenses":
+        setDialog({ kind: "licenses" });
         break;
     }
   };
@@ -239,6 +244,12 @@ const EditorScreen: React.FC<{ store: EditorStore; onOpenPlayer: () => void; ini
       )}
 
       {dialog?.kind === "share" && <ShareDialog url={dialog.url} onClose={closeDialog} />}
+
+      {dialog?.kind === "licenses" && (
+        <Dialog title="ライセンス" onCancel={closeDialog}>
+          <LicenseLinks className="text-sm" />
+        </Dialog>
+      )}
 
       {dialog?.kind === "notice" && (
         <Dialog title={dialog.title} onCancel={closeDialog}>

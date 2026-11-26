@@ -32,7 +32,8 @@
 | `メイドイン俺ライク 10秒ゲーム最小実行エンジン（ランタイム）仕様書.md` | Phase 2 の当初仕様（背景資料） |
 | `docs/slides.html` / `docs/slides-design-doc.md` | Phase 1 説明スライドとその構成設計（人間向け） |
 | `slides.html` | Phase 2 説明スライド。アプリ内の「スライド」ボタンから開く（人間向け）。同梱フォントを読むため Vite の2つ目のページとして組み立てる（2026-11-26 に `public/` から移動） |
-| `docs/blocklist-design.md` | 「表示しないリスト」の設計案（提案中） |
+| `docs/blocklist-design.md` | 「表示しないリスト」の設計（2026-11-26 決定・実装済み） |
+| `docs/report-form.md` | 通報フォーム（Google フォーム）の文案と設定 |
 
 - 食い違いがあるときの優先順位は「実装（`src/schemas`）＞ `docs/schema-changes.md` ＞ 当初仕様書」。
 - オーナーの Google Drive にも `ORE_00_STATUS.md` などのプロジェクト文書があるが、**リポジトリが正**で、Drive は写し。エージェントは Drive を前提にしない。
@@ -45,6 +46,8 @@ npm run dev         # 開発サーバー (http://localhost:3000)
 npm run typecheck   # tsc --noEmit（型エラー0件を維持）
 npm test            # vitest run（全テスト成功を維持）
 npm run build       # 本番ビルド (dist/)
+npm run licenses    # 配布物に入るライブラリのライセンス一覧を作り直す (public/licenses/)
+npm run blocklist:add -- "<共有URL>"   # 「表示しないリスト」に足す (public/blocklist.json)
 ```
 
 コードを変更したら、コミット前に `npm run typecheck` と `npm test` を通すこと。
@@ -64,11 +67,12 @@ src/
     audio/        Web Audio シンセ（SE合成、3トラックBGM）
     components/   React UI（GameCanvas, DebugHUD, ControlPanel, SlideModal）
   editor/         エディタ（store: 編集データ管理、layout, fields: 入力欄の部品, tabs, stage, logic: イベントの既定値・ひな形・文での表示, pixel: ドット絵のデータと道具, sound: 効果音のひな形・ピアノロール・試し聴き, i18n: エラー文の日本語化, playtest）
-  sharing/        共有URLを開いた人への注意画面と通報フォームのURL
+  sharing/        共有URLを開いた人への注意画面・通報フォームのURL・表示しないリスト・ライセンスの案内
   App.tsx, Root.tsx, main.tsx, index.css
 tests/            vitest（schema, serializer, fixtures, runtime, editor-*, shared-notice）
 docs/             プロジェクト文書・Phase 1 スライド
-public/           静的配信ファイル（licenses/: 同梱フォントのライセンス文）
+public/           静的配信ファイル（licenses/: ライセンス文、blocklist.json: 表示しないリスト）
+scripts/          ライセンス一覧の作成、表示しないリストへの追加
 slides.html       Phase 2 説明スライド（Vite の2つ目のページ）
 LICENSE           MIT（著作権者 Debucho）
 .claude/agents/   サブエージェント定義

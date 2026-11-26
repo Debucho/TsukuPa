@@ -9,6 +9,7 @@ import { GameCanvas } from "./runtime/components/GameCanvas.js";
 import { DebugHUD } from "./runtime/components/DebugHUD.js";
 import { ControlPanel } from "./runtime/components/ControlPanel.js";
 import { SlideModal } from "./runtime/components/SlideModal.js";
+import { LicenseLinks } from "./sharing/LicenseLinks.js";
 import { Gamepad2, PencilRuler, Sparkles, Terminal } from "lucide-react";
 
 interface AppProps {
@@ -227,7 +228,8 @@ export const App: React.FC<AppProps> = ({ initialGame = null, onEdit }) => {
 
       {/* フッター */}
       <footer className="mt-auto py-4 px-6 text-center text-xs text-slate-500 border-t border-slate-800">
-        ツクパ 10秒ゲーム最小実行エンジン (Phase 2 Runtime) | TypeScript + Vite + React + HTML5 Canvas + Web Audio API
+        <p>ツクパ（TsukuPa!）— 10秒ゲームを作って、URLで共有して遊ぶ</p>
+        <LicenseLinks className="mt-1 items-center sm:flex-row sm:justify-center sm:gap-4" />
       </footer>
 
       {/* 説明書スライドモーダル */}

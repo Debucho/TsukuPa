@@ -73,9 +73,12 @@
 | 開発時 | @types/lz-string（型定義） | 1.5.0 | MIT |
 | 開発時 | @types/node（型定義） | 22.20.4 | MIT |
 | 開発時 | @types/react / @types/react-dom（型定義） | 19.3.0 | MIT |
+| 開発時 | tsx（`npm run blocklist:add` で TypeScript のスクリプトを動かす） | 4.23.15 | MIT |
 | 実行時（フォント、同梱） | @fontsource-variable/noto-sans-jp（Noto Sans JP の可変フォント。アプリと説明スライドの文字） | 5.3.1 | SIL Open Font License 1.1（パッケージの LICENSE を `public/licenses/noto-sans-jp-OFL.txt` に写して公開ファイルに含める）。2026-11-26 に Google Fonts からの読み込み（DotGothic16・Noto Sans JP・JetBrains Mono）をやめて置き換えた。DotGothic16 は使っていなかったので外し、説明スライドのコード部分は JetBrains Mono の代わりに端末のフォント（Consolas など）にした |
 
 依存を追加・更新したら、この表を更新する。
+
+配布物（ビルドした JS）に含まれるライブラリの著作権表示とライセンス文は、`public/licenses/THIRD_PARTY_NOTICES.txt` にまとめて公開する（2026-11-26 オーナー決定）。画面からは、エディタのメニュー「ライセンス」とプレイヤー画面の下の欄から開ける。配布物に入る依存を追加・更新したら、`scripts/third-party-notices.mjs` の一覧を見直して `npm run licenses` で作り直す。
 
 ### C. 公開先プラットフォームの規約
 
@@ -86,7 +89,9 @@
   - 免責表示
   - 通報先
   - 共有リンクを開く前の注意表示
-- 外部サービスへの通信がある場合、利用者への説明（プライバシー）が必要か。2026-11-26 に Google Fonts をやめ、アプリと説明スライドが外部に通信するものはなくなった（通報フォームは、利用者が［通報する］を押したときだけ Google フォームを開く）。
+- 外部サービスへの通信がある場合、利用者への説明（プライバシー）が必要か。2026-11-26 に Google Fonts をやめ、アプリと説明スライドが外部に通信するものはなくなった（通報フォームは、利用者が［通報する］を押したときだけ Google フォームを開く。「表示しないリスト」はサイトと同じ場所のファイル）。
+- 通報フォーム（Google フォーム）の運用（2026-11-26 オーナー決定）：文案と設定は `docs/report-form.md`。冒頭で個人情報を書かないよう求め、受け取った内容の使い道を書く。メールアドレスを収集せず、ログインを必須にしない。回答はオーナーだけが見る。
+- 公開前の確認：`src/sharing/report.ts` の `REPORT_FORM_URL` が仮の値のままでないこと（`isReportFormPlaceholder()` が false）。
 
 ### D. 表現の年齢適性（全年齢向け）
 
@@ -146,7 +151,8 @@
 | `slides.html`（2026-11-26 に `public/` から移動）、`docs/slides.html`、`docs/*.md`、直下の仕様書 | A, B, D |
 | `docs/editor/*.md`（エディタの設計書） | A, B, C, D。設計段階では、ユーザー入力項目、既定値（仮のスプライトや名前）、日本語化した文言、確認版の公開を重点的に見る |
 | `src/editor/**`（エディタの UI 文言・既定値） | A, D |
-| `src/sharing/**`（共有URLを開いた人への注意画面・通報先） | C, D |
+| `src/sharing/**`（共有URLを開いた人への注意画面・通報先・表示しないリスト・ライセンスの案内） | C, D |
+| `public/licenses/**`、`public/blocklist.json`、`scripts/**` | B, C |
 
 ## 5. 既知の要確認事項（2026-11-26 更新）
 
@@ -154,7 +160,7 @@
 
 | # | 内容 | 箇所 | 観点 |
 |---|---|---|---|
-| 6 | 共有URLを開いた人への注意表示と通報先。注意画面（［遊ぶ］［通報する］）は 2026-11-26 に実装済み。残りは次の2つ：(1) 通報フォーム（Google フォーム）をオーナーが作り、`src/sharing/report.ts` の `REPORT_FORM_URL` の仮の値を差し替える。(2) 通報を受けたゲームをツクパで遊べないようにする「表示しないリスト」。方式は `docs/blocklist-design.md` で提案中（オーナー確認待ち） | `src/sharing/`、`src/Root.tsx` | C, D |
+| 6 | 共有URLを開いた人への注意表示と通報先。注意画面（［遊ぶ］［通報する］）と「表示しないリスト」（`docs/blocklist-design.md`）は 2026-11-26 に実装済み。残りは、通報フォーム（Google フォーム）をオーナーが作り（文案は `docs/report-form.md`）、`src/sharing/report.ts` の `REPORT_FORM_URL` の仮の値を差し替えること。公開前に必ず差し替える | `src/sharing/report.ts` | C, D |
 
 ### 解決したもの
 

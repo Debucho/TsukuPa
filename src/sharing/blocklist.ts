@@ -1,0 +1,57 @@
+import { z } from "zod";
+import type { GameDefinition } from "../schemas/game.js";
+import { serializeToCompactJson } from "../serializer/index.js";
+
+/**
+ * 「表示しないリスト」(docs/blocklist-design.md、2026-11-26 オーナー決定)
+ * 通報を受けて確認したゲームを、ツクパで開いても遊べないようにする
+ * キーはゲームのデータを正規化したもの (スキーマで読み直したコンパクトJSON) の SHA-256。リストにはゲームの中身を書かない
+ */
+
+/** リストの置き場所 (サイトと同じ場所の静的ファイル。public/blocklist.json。スライドの /slides.html と同じく、サイトの直下に置く) */
+export const BLOCKLIST_URL = "/blocklist.json";
+
+export const BlocklistSchema = z.object({
+  version: z.literal(1),
+  blocked: z.array(
+    z.object({
+      sha256: z.string().regex(/^[0-9a-f]{64}$/, "sha256 must be 64 lowercase hex characters"),
+      added: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "added must be YYYY-MM-DD"),
+    })
+  ),
+});
+
+export type Blocklist = z.infer<typeof BlocklistSchema>;
+
+/**
+ * ゲームのキー。同じゲームなら、旧形式のURLや圧縮のしかたが違っても同じ値になる
+ */
+export async function gameKey(game: GameDefinition): Promise<string> {
+  const bytes = new TextEncoder().encode(serializeToCompactJson(game));
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+/**
+ * リストを読む。読めなかったとき (オフライン・ファイルがない・形が違う) は null を返す
+ * null のときは止めずに注意画面へ進む (docs/blocklist-design.md §3)
+ */
+export async function loadBlocklist(
+  fetchFn: typeof fetch = fetch,
+  url = BLOCKLIST_URL
+): Promise<Set<string> | null> {
+  try {
+    const res = await fetchFn(url, { cache: "no-cache" });
+    if (!res.ok) return null;
+    const parsed = BlocklistSchema.safeParse(await res.json());
+    return parsed.success ? new Set(parsed.data.blocked.map((b) => b.sha256)) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** このゲームを表示しないか (リストが読めなければ false) */
+export async function isGameBlocked(game: GameDefinition, list: Set<string> | null): Promise<boolean> {
+  if (!list || list.size === 0) return false;
+  return list.has(await gameKey(game));
+}

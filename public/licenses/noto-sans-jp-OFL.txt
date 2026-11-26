@@ -1,4 +1,4 @@
-Noto Sans JP（アプリと説明スライドの文字に使う、同梱のフォント）
+﻿Noto Sans JP（アプリと説明スライドの文字に使う、同梱のフォント）
 配布元: npm パッケージ @fontsource-variable/noto-sans-jp 5.3.1（フォントのファイルは SIL Open Font License 1.1）
 以下は、そのパッケージに含まれるライセンス文をそのまま写したものです。
 
