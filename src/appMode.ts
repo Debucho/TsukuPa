@@ -7,7 +7,8 @@ import { parseGameFromHash } from "./serializer/index.js";
  * - それ以外 → エディタ
  */
 export type AppMode =
-  | { mode: "player"; game: GameDefinition | null }
+  /** shared: 共有URLから開いたゲーム (遊ぶ前に注意画面を出す) */
+  | { mode: "player"; game: GameDefinition | null; shared?: boolean }
   | { mode: "editor"; notice?: string };
 
 export function resolveInitialMode(hash: string): AppMode {
@@ -15,7 +16,7 @@ export function resolveInitialMode(hash: string): AppMode {
   if (!body) return { mode: "editor" };
   try {
     const game = parseGameFromHash(hash);
-    if (game) return { mode: "player", game };
+    if (game) return { mode: "player", game, shared: true };
   } catch {
     return { mode: "editor", notice: "共有URLのゲームデータを読み取れなかったため、エディタを開きました。" };
   }

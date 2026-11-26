@@ -4,9 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>10秒ゲーム最小実行エンジン（ランタイム）仕様・操作マニュアル</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;800;900&family=JetBrains+Mono:wght@700&display=swap" rel="stylesheet">
+  <!-- フォントはアプリに同梱する (外部から読み込まない。docs/compliance.md 既知 #5、2026-11-26) -->
+  <script type="module">import "@fontsource-variable/noto-sans-jp";</script>
   <style>
     :root {
       --navy-darkest: #01104b;
@@ -30,7 +29,7 @@
 
     body {
       background: #0d1117;
-      font-family: "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+      font-family: "Noto Sans JP Variable", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -318,7 +317,7 @@
       background: var(--blue-vivid);
     }
     .deck-counter {
-      font-family: "JetBrains Mono", monospace;
+      font-family: Consolas, Menlo, monospace;
       font-size: 15px;
       font-weight: 700;
     }
@@ -483,7 +482,7 @@
               <div class="compare-header">入力ディスパッチ＆座標変換</div>
               <div class="compare-body">
                 <div style="font-weight:700; color:var(--navy-darkest); font-size:14px;">スクリーン ➔ 論理座標変換式</div>
-                <div style="background:var(--gray-band); padding:8px 12px; border-radius:6px; font-family:'JetBrains Mono',monospace; font-size:12px;">
+                <div style="background:var(--gray-band); padding:8px 12px; border-radius:6px; font-family:Consolas,Menlo,monospace; font-size:12px;">
                   ratioX = (canvasX - letterboxOffsetX) / drawW<br>
                   logicalX = clamp(0, 480, ratioX * 480)
                 </div>
@@ -499,7 +498,7 @@
               <div class="compare-header">AABB（Axis-Aligned Bounding Box）判定</div>
               <div class="compare-body">
                 <div style="font-weight:700; color:var(--navy-darkest); font-size:14px;">矩形交差アルゴリズム</div>
-                <div style="background:var(--gray-band); padding:8px 12px; border-radius:6px; font-family:'JetBrains Mono',monospace; font-size:12px;">
+                <div style="background:var(--gray-band); padding:8px 12px; border-radius:6px; font-family:Consolas,Menlo,monospace; font-size:12px;">
                   overlap = (A.x &lt; B.x + B.w &amp;&amp; A.x + A.w &gt; B.x &amp;&amp;<br>
                   &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;A.y &lt; B.y + B.h &amp;&amp; A.y + A.h &gt; B.y)
                 </div>

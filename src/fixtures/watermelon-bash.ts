@@ -84,7 +84,7 @@ export const watermelonBashGame: GameDefinition = {
       },
     ],
     bgm: {
-      title: "Split Beat",
+      title: "スイカ割りクラッシュ！",
       bpm: 150,
       measures: 8,
       tracks: {

@@ -98,7 +98,7 @@ export const dodgeRockGame: GameDefinition = {
       },
     ],
     bgm: {
-      title: "Panic Escape",
+      title: "メテオフォールサバイバル！",
       bpm: 160,
       measures: 8,
       tracks: {
