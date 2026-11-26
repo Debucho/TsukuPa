@@ -5,8 +5,11 @@
  */
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 
-/** ビルドした JS に入るパッケージ (2026-11-26 に vite build の出力から確認) */
-const BUNDLED = ["immer", "lucide-react", "lz-string", "react", "react-dom", "scheduler", "zod", "zustand"];
+/**
+ * 配布物に入るパッケージ (2026-11-26 に vite build の出力から確認)
+ * JS に入るもの8件と、生成した CSS に入る tailwindcss (CSS の先頭にも MIT の表示が残る)
+ */
+const BUNDLED = ["immer", "lucide-react", "lz-string", "react", "react-dom", "scheduler", "zod", "zustand", "tailwindcss"];
 
 const root = new URL("../", import.meta.url);
 const sections = BUNDLED.map((name) => {
@@ -21,7 +24,7 @@ const sections = BUNDLED.map((name) => {
 const header = [
   "ツクパ（TsukuPa!）が使っているライブラリのライセンス",
   "",
-  "ツクパの画面を動かすプログラムには、次のライブラリが含まれています。",
+  "ツクパの画面を動かすプログラムと見た目のスタイルには、次のライブラリが含まれています。",
   "それぞれのライセンス文を、配布元のパッケージからそのまま写しています。",
   "同梱のフォント（Noto Sans JP）のライセンスは noto-sans-jp-OFL.txt を見てください。",
   "",

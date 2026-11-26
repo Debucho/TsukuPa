@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { GameDefinition } from "../schemas/game.js";
 import { serializeToCompactJson } from "../serializer/index.js";
+import { sitePath } from "./site-path.js";
 
 /**
  * 「表示しないリスト」(docs/blocklist-design.md、2026-11-26 オーナー決定)
@@ -8,8 +9,8 @@ import { serializeToCompactJson } from "../serializer/index.js";
  * キーはゲームのデータを正規化したもの (スキーマで読み直したコンパクトJSON) の SHA-256。リストにはゲームの中身を書かない
  */
 
-/** リストの置き場所 (サイトと同じ場所の静的ファイル。public/blocklist.json。スライドの /slides.html と同じく、サイトの直下に置く) */
-export const BLOCKLIST_URL = "/blocklist.json";
+/** リストの置き場所 (サイトと同じ場所の静的ファイル。public/blocklist.json) */
+export const BLOCKLIST_URL = sitePath("blocklist.json");
 
 export const BlocklistSchema = z.object({
   version: z.literal(1),

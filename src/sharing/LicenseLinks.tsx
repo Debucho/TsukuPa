@@ -1,9 +1,10 @@
 import React from "react";
+import { sitePath } from "./site-path.js";
 
 /** ライセンス文の置き場所 (public/licenses/) */
 export const LICENSE_FILES = {
-  thirdParty: "/licenses/THIRD_PARTY_NOTICES.txt",
-  font: "/licenses/noto-sans-jp-OFL.txt",
+  thirdParty: sitePath("licenses/THIRD_PARTY_NOTICES.txt"),
+  font: sitePath("licenses/noto-sans-jp-OFL.txt"),
 } as const;
 
 /**

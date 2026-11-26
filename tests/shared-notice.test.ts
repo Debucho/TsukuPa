@@ -99,7 +99,7 @@ describe("表示しないリスト (docs/blocklist-design.md)", () => {
 describe("ライセンスの表示", () => {
   it("配布物に入るライブラリのライセンス文と、同梱フォントのライセンス文を公開ファイルに置く", () => {
     const notices = readFileSync(new URL("../public/licenses/THIRD_PARTY_NOTICES.txt", import.meta.url), "utf8");
-    for (const name of ["immer", "lucide-react", "lz-string", "react", "react-dom", "scheduler", "zod", "zustand"]) {
+    for (const name of ["immer", "lucide-react", "lz-string", "react", "react-dom", "scheduler", "zod", "zustand", "tailwindcss"]) {
       expect(notices).toContain(`\n${name} `);
     }
     const ofl = readFileSync(new URL("../public/licenses/noto-sans-jp-OFL.txt", import.meta.url), "utf8");

@@ -54,6 +54,7 @@ export const Root: React.FC = () => {
       const next = resolveInitialMode(window.location.hash);
       if (next.mode === "player") {
         setNoticeAccepted(false);
+        setBlockCheck("checking");
         setMode(next);
       }
     };
