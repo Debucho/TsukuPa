@@ -15,7 +15,8 @@ export type MenuAction =
   | { type: "sample"; sample: "watermelon" | "trash" | "dodge" }
   | { type: "import" }
   | { type: "export" }
-  | { type: "player" };
+  | { type: "player" }
+  | { type: "licenses" };
 
 interface EditorHeaderProps {
   onPlaytest: () => void;
@@ -31,6 +32,7 @@ const MENU_ITEMS: { label: string; action: MenuAction; dividerBefore?: boolean }
   { label: "JSONを読み込む", action: { type: "import" }, dividerBefore: true },
   { label: "JSONを書き出す", action: { type: "export" } },
   { label: "プレイヤー画面へ", action: { type: "player" }, dividerBefore: true },
+  { label: "ライセンス", action: { type: "licenses" } },
 ];
 
 function formatTime(ms: number): string {

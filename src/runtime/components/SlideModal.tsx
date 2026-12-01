@@ -1,5 +1,6 @@
 import React from "react";
 import { ExternalLink, X } from "lucide-react";
+import { sitePath } from "../../sharing/site-path.js";
 
 interface SlideModalProps {
   isOpen: boolean;
@@ -25,7 +26,7 @@ export const SlideModal: React.FC<SlideModalProps> = ({ isOpen, onClose }) => {
 
           <div className="flex items-center gap-3">
             <a
-              href="/slides.html"
+              href={sitePath("slides.html")}
               target="_blank"
               rel="noopener noreferrer"
               className="flex items-center gap-1.5 text-xs text-blue-200 hover:text-white bg-blue-800/60 hover:bg-blue-700 px-2.5 py-1 rounded transition-colors"
@@ -45,7 +46,7 @@ export const SlideModal: React.FC<SlideModalProps> = ({ isOpen, onClose }) => {
         {/* スライド iframe */}
         <div className="flex-1 w-full h-full bg-[#0d1117] flex items-center justify-center p-2">
           <iframe
-            src="/slides.html"
+            src={sitePath("slides.html")}
             className="w-full h-full border-0 rounded-lg shadow-inner"
             title="Engine Specification Slides"
           />

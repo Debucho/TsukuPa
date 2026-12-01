@@ -5,6 +5,9 @@ import { EditorApp } from "./editor/EditorApp.js";
 import { Dialog } from "./editor/layout/Dialog.js";
 import { loadDraft, saveDraft, type KeyValueStorage } from "./editor/store/persistence.js";
 import { resolveInitialMode, type AppMode } from "./appMode.js";
+import { SharedGameNotice } from "./sharing/SharedGameNotice.js";
+import { BlockedGameNotice, CheckingSharedGame } from "./sharing/BlockedGameNotice.js";
+import { isGameBlocked, loadBlocklist } from "./sharing/blocklist.js";
 
 /** localStorage (使えない環境でも例外を外に出さない) */
 const browserStorage: KeyValueStorage = {
@@ -25,12 +28,35 @@ function clearHash(): void {
 export const Root: React.FC = () => {
   const [mode, setMode] = useState<AppMode>(() => resolveInitialMode(window.location.hash));
   const [pendingEdit, setPendingEdit] = useState<{ game: GameDefinition; draftTitle: string } | null>(null);
+  // 共有URLのゲームは、注意画面で［遊ぶ］を押すまで見せない (別の共有URLに変わったら、また出す)
+  const [noticeAccepted, setNoticeAccepted] = useState(false);
+  // 共有URLのゲームが「表示しないリスト」にあるか (照らし合わせている間は中身を出さない)
+  const [blockCheck, setBlockCheck] = useState<"checking" | "blocked" | "ok">("checking");
+  const sharedGame = mode.mode === "player" && mode.shared ? mode.game : null;
+
+  useEffect(() => {
+    if (!sharedGame) return;
+    let cancelled = false;
+    setBlockCheck("checking");
+    void (async () => {
+      const list = await loadBlocklist();
+      const blocked = await isGameBlocked(sharedGame, list).catch(() => false);
+      if (!cancelled) setBlockCheck(blocked ? "blocked" : "ok");
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [sharedGame]);
 
   // 同じタブで共有URLを開いた場合 (ハッシュだけ変わりページは再読み込みされない) もプレイヤー画面に切り替える
   useEffect(() => {
     const onHashChange = () => {
       const next = resolveInitialMode(window.location.hash);
-      if (next.mode === "player") setMode(next);
+      if (next.mode === "player") {
+        setNoticeAccepted(false);
+        setBlockCheck("checking");
+        setMode(next);
+      }
     };
     window.addEventListener("hashchange", onHashChange);
     return () => window.removeEventListener("hashchange", onHashChange);
@@ -64,6 +90,21 @@ export const Root: React.FC = () => {
         }}
       />
     );
+  }
+
+  if (mode.shared) {
+    if (blockCheck === "checking") return <CheckingSharedGame />;
+    if (blockCheck === "blocked") {
+      return (
+        <BlockedGameNotice
+          onOpenTsukupa={() => {
+            clearHash();
+            setMode({ mode: "editor" });
+          }}
+        />
+      );
+    }
+    if (!noticeAccepted) return <SharedGameNotice onPlay={() => setNoticeAccepted(true)} />;
   }
 
   return (

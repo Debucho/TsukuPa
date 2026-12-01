@@ -105,7 +105,7 @@ export const trashSortingGame: GameDefinition = {
       },
     ],
     bgm: {
-      title: "Clean Up March",
+      title: "ゴミ箱シュート！",
       bpm: 128,
       measures: 8,
       tracks: {

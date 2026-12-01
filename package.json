@@ -8,6 +8,8 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
+    "licenses": "node scripts/third-party-notices.mjs",
+    "blocklist:add": "tsx scripts/blocklist-add.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest"
@@ -18,9 +20,10 @@
     "zod",
     "typescript"
   ],
-  "author": "debuc",
+  "author": "Debucho",
   "license": "MIT",
   "dependencies": {
+    "@fontsource-variable/noto-sans-jp": "^5.3.1",
     "immer": "^10.2.0",
     "lucide-react": "^1.48.0",
     "lz-string": "^1.5.0",
@@ -37,6 +40,7 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^4.7.0",
     "tailwindcss": "^4.3.3",
+    "tsx": "^4.23.15",
     "typescript": "^5.7.3",
     "vite": "^6.4.3",
     "vitest": "^3.0.7"

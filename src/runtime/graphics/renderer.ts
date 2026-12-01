@@ -223,7 +223,7 @@ export class PixelArtRenderer {
 
     // 指示文
     ctx.save();
-    ctx.font = "900 24px 'Noto Sans JP', 'Hiragino Kaku Gothic ProN', sans-serif";
+    ctx.font = "900 24px 'Noto Sans JP Variable', 'Hiragino Kaku Gothic ProN', sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
 
@@ -261,7 +261,7 @@ export class PixelArtRenderer {
     ctx.textBaseline = "middle";
 
     // メインタイトル
-    ctx.font = "900 32px 'Noto Sans JP', sans-serif";
+    ctx.font = "900 32px 'Noto Sans JP Variable', sans-serif";
     ctx.fillStyle = "#000000";
     ctx.fillText(isClear ? "CLEAR!!" : "MISS...", W / 2 + 2, H / 2 - 12 + 2);
     ctx.fillStyle = isClear ? "#f1c40f" : "#ffffff";
@@ -269,7 +269,7 @@ export class PixelArtRenderer {
 
     // サブメッセージ
     if (message) {
-      ctx.font = "bold 14px 'Noto Sans JP', sans-serif";
+      ctx.font = "bold 14px 'Noto Sans JP Variable', sans-serif";
       ctx.fillStyle = "#ffffff";
       ctx.fillText(message, W / 2, H / 2 + 20);
     }
