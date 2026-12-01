@@ -40,8 +40,11 @@ describe("共有URLを開いた人への注意画面 (#6)", () => {
     expect(html).toContain("通報する");
   });
 
-  it("通報フォームの URL は、差し替えるまで仮の値と分かる", () => {
-    expect(isReportFormPlaceholder()).toBe(true);
+  it("通報フォームの URL はオーナーが作ったフォームで、仮の値ではない", () => {
+    // 2026-12-01 にオーナーが作ったフォームへ差し替えた
+    expect(isReportFormPlaceholder()).toBe(false);
+    expect(REPORT_FORM_URL).toMatch(/^https:\/\/docs\.google\.com\/forms\//);
+    expect(isReportFormPlaceholder("https://forms.gle/REPLACE_WITH_REPORT_FORM")).toBe(true);
     expect(isReportFormPlaceholder("https://forms.gle/abc123")).toBe(false);
   });
 });

@@ -38,10 +38,8 @@
 ## 3. 次にやること
 
 1. **コンプライアンス担当サブエージェントの権限確認**: 作成済みで、fixtures のレビューで動作を確認した。新しいセッションで `compliance-reviewer` として呼び出し、Read・Grep・Glob 以外が使えないことを確かめる。その後、レビュー対象の全範囲をレビューする。
-2. **公開前のコンプライアンス対応**: `docs/compliance.md` の既知の要確認事項は、#6 の残り1つを除いて 2026-11-26 に解決した。公開前に次を確認する。
-   - 通報フォーム（Google フォーム）をオーナーが作り（文案は `docs/report-form.md`）、`src/sharing/report.ts` の `REPORT_FORM_URL` を差し替える（必須）。
-   - 公開先の URL の形（ドメイン直下か、`/TsukuPa/` のようなパス付きか）を決め、パス付きなら `vite build --base=/TsukuPa/` のように base を指定する。表示しないリスト・ライセンス・スライドは base に合わせて読む。公開後に `blocklist.json` が開けることを実機で確かめる。
-   - `index.html` の `noindex, nofollow`（確認版向け）を、一般公開で外すかどうかを決める。
+2. **公開前のコンプライアンス対応**: `docs/compliance.md` の既知の要確認事項はすべて解決した（2026-12-01）。公開前に次を確認する。
+   - 公開先の URL の形（ドメイン直下か、`/TsukuPa/` のようなパス付きか）を決める（オーナー検討中）。パス付きなら `vite build --base=/TsukuPa/` のように base を指定する。表示しないリスト・ライセンス・スライドは base に合わせて読む。公開後に `blocklist.json` と通報フォームが開けることを実機で確かめる。
 3. **残りのサブエージェント（デザイン・実装・テスト）の追加**: コンプライアンス担当の動作確認後。
 4. **Phase 3 の続き**: モジュール4（ドット絵エディタ）は実装済み。モジュール5（SE／BGMエディタ）も実装済みで、エディタのタブすべてに中身が入った（サウンドは「効果音」「BGM」の2つのタブに分けた）。次は Phase 4（ノードUI・URL共有の本格化・プチゲームラッシュ）か、一般公開に向けたコンプライアンス対応。
 
@@ -98,3 +96,4 @@
 | 2026-11-26 | 上の決定を実装：`LICENSE`、Noto Sans JP（`@fontsource-variable/noto-sans-jp`）の同梱と `public/licenses/noto-sans-jp-OFL.txt`、説明スライドを `public/` からリポジトリ直下へ移し Vite の2つ目のページに、サンプル3種のBGM題名の変更、共有URLの注意画面（`src/sharing/`。通報フォームのURLは仮の値）。「表示しないリスト」の設計案を `docs/blocklist-design.md` に作成（実装はオーナー確認後） |
 | 2026-11-26 | コンプライアンス担当のレビュー（要確認5件）を受けてオーナーが決定（すべておすすめどおり）：「表示しないリスト」の方式（`docs/blocklist-design.md` §8 ①〜⑤）、依存ライブラリのライセンス一覧を公開ファイルにして画面からリンクする、`package.json` の作者を「Debucho」に、`index.html` のタイトルと説明を公開向けに、通報フォームの文案を用意する |
 | 2026-11-26 | 上の決定を実装：「表示しないリスト」（`src/sharing/blocklist.ts`、`public/blocklist.json`、`npm run blocklist:add`）、`public/licenses/THIRD_PARTY_NOTICES.txt`（`npm run licenses` で作る）とエディタのメニュー「ライセンス」・プレイヤー画面の下のリンク、`package.json` の `author`、`index.html` のタイトルと説明、通報フォームの文案（`docs/report-form.md`） |
+| 2026-12-01 | オーナー決定：通報フォーム（Google フォーム）を作成し `REPORT_FORM_URL` を差し替え（既知 #6 を解決）。同梱フォントで太字が少し細く見える点はこのままでよい。一般公開のあとも検索エンジンには載せない（`noindex` を残す）。「表示できません」の文面から「通報を受けて」を外す。公開先の URL の形は検討中 |

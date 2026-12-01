@@ -1,6 +1,6 @@
 # 通報フォームの文案（オーナーが Google フォームを作るときの下書き）
 
-- 状態：下書き（2026-11-26）。フォームはオーナーが作り、URL を `src/sharing/report.ts` の `REPORT_FORM_URL` に入れる
+- 状態：2026-12-01 にオーナーがフォームを作成し、URL を `src/sharing/report.ts` の `REPORT_FORM_URL` に入れた。この文書は作ったときの下書き（フォームの実際の文面・設定はオーナーが管理する）
 - 関係する決定：`docs/compliance.md` 既知 #6、`docs/blocklist-design.md` §6・§8 ⑤
 
 ## フォームのタイトル

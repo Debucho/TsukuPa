@@ -7,6 +7,7 @@ interface BlockedGameNoticeProps {
 
 /**
  * 「表示しないリスト」にあるゲームを開いたときの画面 (docs/blocklist-design.md §4、2026-11-26 オーナー決定)
+ * 通報がなくてもリストに足すことがあるので、「通報を受けて」とは書かない (2026-12-01 オーナー決定)
  * タイトル・絵・音は一切出さない。［遊ぶ］も［このゲームを編集］も出さない
  */
 export const BlockedGameNotice: React.FC<BlockedGameNoticeProps> = ({ onOpenTsukupa }) => (
@@ -18,7 +19,7 @@ export const BlockedGameNotice: React.FC<BlockedGameNoticeProps> = ({ onOpenTsuk
       <h1 id="blocked-notice-title" className="text-lg font-black text-white">
         このゲームは表示できません
       </h1>
-      <p className="text-sm leading-relaxed text-slate-200">通報を受けて内容を確認し、ツクパでは表示しないことにしたゲームです。</p>
+      <p className="text-sm leading-relaxed text-slate-200">内容を確認し、ツクパでは表示しないことにしたゲームです。</p>
       <div>
         <button
           onClick={onOpenTsukupa}
