@@ -45,7 +45,8 @@ npm ci              # 依存インストール
 npm run dev         # 開発サーバー (http://localhost:3000)
 npm run typecheck   # tsc --noEmit（型エラー0件を維持）
 npm test            # vitest run（全テスト成功を維持）
-npm run build       # 本番ビルド (dist/)
+npm run build       # 本番ビルド (dist/。公開先 https://debucho.github.io/TsukuPa/ に合わせて /TsukuPa/ の下に置く)
+npm run preview     # 本番ビルドの確認 (http://localhost:4173/TsukuPa/)
 npm run licenses    # 配布物に入るライブラリのライセンス一覧を作り直す (public/licenses/)
 npm run blocklist:add -- "<共有URL>"   # 「表示しないリスト」に足す (public/blocklist.json)
 ```

@@ -3,7 +3,14 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 
-export default defineConfig({
+/**
+ * 公開先は GitHub Pages のプロジェクトサイト https://debucho.github.io/TsukuPa/ (2026-12-01 オーナー決定)
+ * 本番ビルドとその確認 (vite preview) は /TsukuPa/ の下に置く。開発サーバーは http://localhost:3000/ のまま
+ */
+const PUBLIC_BASE = "/TsukuPa/";
+
+export default defineConfig(({ command, isPreview }) => ({
+  base: command === "build" || isPreview ? PUBLIC_BASE : "/",
   plugins: [react(), tailwindcss()],
   server: {
     port: 3000,
@@ -18,4 +25,4 @@ export default defineConfig({
       },
     },
   },
-});
+}));
