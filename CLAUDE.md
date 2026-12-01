@@ -34,6 +34,7 @@
 | `slides.html` | Phase 2 説明スライド。アプリ内の「スライド」ボタンから開く（人間向け）。同梱フォントを読むため Vite の2つ目のページとして組み立てる（2026-11-26 に `public/` から移動） |
 | `docs/blocklist-design.md` | 「表示しないリスト」の設計（2026-11-26 決定・実装済み） |
 | `docs/report-form.md` | 通報フォーム（Google フォーム）の文案と設定 |
+| `docs/publish-checklist.md` | リポジトリ公開前の見直し（チェックリスト） |
 
 - 食い違いがあるときの優先順位は「実装（`src/schemas`）＞ `docs/schema-changes.md` ＞ 当初仕様書」。
 - オーナーの Google Drive にも `ORE_00_STATUS.md` などのプロジェクト文書があるが、**リポジトリが正**で、Drive は写し。エージェントは Drive を前提にしない。
