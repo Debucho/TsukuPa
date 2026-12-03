@@ -16,7 +16,7 @@
 1. **10秒サイクルの絶対維持**: 常に「10秒以内で完結するミニゲーム」を前提にする。複雑化・長尺化する機能は入れない。
 2. **単一JSONスキーマ至上主義**: リスト型UIとノード型UIを別々のデータで実装しない。`src/schemas` のゲーム定義JSONを唯一の正とし、UIはそのビューとして振る舞う。ノード座標などUI専用の情報は `editor` キーに分離する。
 3. **完全自己完結**: 外部画像・外部音声ファイルへのURL参照は禁止。スプライト・SE・BGMはすべてJSON内のパラメータで再現する。
-4. **サーバーレス・ゼロ運用コスト**: データ保存は LocalStorage と URL（lz-string 圧縮、`#game=...`）で完結させる。
+4. **サーバーレス・ゼロ運用コスト**: データ保存は LocalStorage と URL（`#g=...`。項目名を短くして deflate-raw で圧縮。これまでの lz-string の `#game=...` も読める）で完結させる。
 5. **全年齢向けの表現**: サンプルやUI文言は全年齢向けの表現にする。詳細な基準は `docs/compliance.md`。
 
 ## ドキュメント地図と優先順位
@@ -35,7 +35,7 @@
 | `docs/blocklist-design.md` | 「表示しないリスト」の設計（2026-11-26 決定・実装済み） |
 | `docs/report-form.md` | 通報フォーム（Google フォーム）の文案と設定 |
 | `docs/publish-checklist.md` | リポジトリ公開前の見直し（チェックリスト） |
-| `docs/share-url-length-design.md` | 共有URLの長さ（Discord で送れない）対策案（提案中） |
+| `docs/share-url-length-design.md` | 共有URLの長さ（Discord で送れない）対策（2026-12-03 決定・実装済み） |
 
 - 食い違いがあるときの優先順位は「実装（`src/schemas`）＞ `docs/schema-changes.md` ＞ 当初仕様書」。
 - オーナーの Google Drive にも `ORE_00_STATUS.md` などのプロジェクト文書があるが、**リポジトリが正**で、Drive は写し。エージェントは Drive を前提にしない。
@@ -61,7 +61,7 @@ npm run blocklist:add -- "<共有URL>"   # 「表示しないリスト」に足�
 src/
   schemas/        Zodスキーマ（metadata, sprite, audio, counter, object, event, rules, editor, game）
   types/          スキーマから抽出した型の再エクスポート
-  serializer/     JSON ⇔ コンパクトJSON ⇔ lz-string URL圧縮、#game= ハッシュの生成・復元
+  serializer/     共有URLのハッシュ（#g=：短い項目名＋deflate-raw。これまでの #game=：lz-string）の生成・復元
   fixtures/       サンプルゲーム3種（スイカ割り連打／ゴミ分別ドラッグ／メテオ回避）
   runtime/
     engine/       ゲームループ（60FPS固定ステップ、ステート管理）とイベント評価器
@@ -70,9 +70,9 @@ src/
     audio/        Web Audio シンセ（SE合成、3トラックBGM）
     components/   React UI（GameCanvas, DebugHUD, ControlPanel, SlideModal）
   editor/         エディタ（store: 編集データ管理、layout, fields: 入力欄の部品, tabs, stage, logic: イベントの既定値・ひな形・文での表示, pixel: ドット絵のデータと道具, sound: 効果音のひな形・ピアノロール・試し聴き, i18n: エラー文の日本語化, playtest）
-  sharing/        共有URLを開いた人への注意画面・通報フォームのURL・表示しないリスト・ライセンスの案内
+  sharing/        共有URL・ゲームファイルで開いた人への注意画面、通報フォームのURL、表示しないリスト、ゲームファイルの読み込み、ライセンスの案内
   App.tsx, Root.tsx, main.tsx, index.css
-tests/            vitest（schema, serializer, fixtures, runtime, editor-*, shared-notice）
+tests/            vitest（schema, serializer, share-format, fixtures, runtime, editor-*, shared-notice）
 docs/             プロジェクト文書・Phase 1 スライド
 public/           静的配信ファイル（licenses/: ライセンス文、blocklist.json: 表示しないリスト）
 scripts/          ライセンス一覧の作成、表示しないリストへの追加

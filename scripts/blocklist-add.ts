@@ -4,17 +4,18 @@
  * URL からゲームのキー (正規化したデータの SHA-256) を計算し、public/blocklist.json に1行足す。リストにはゲームの中身を書かない
  */
 import { readFileSync, writeFileSync } from "node:fs";
-import { parseGameFromHash } from "../src/serializer/index.js";
+import { decodeShareHash } from "../src/serializer/index.js";
 import { BlocklistSchema, gameKey } from "../src/sharing/blocklist.js";
 
 const LIST_FILE = new URL("../public/blocklist.json", import.meta.url);
 
 async function main(): Promise<void> {
   const url = process.argv[2];
-  if (!url) throw new Error('共有URLを渡してください: npm run blocklist:add -- "https://…/#game=…"');
+  if (!url) throw new Error('共有URLを渡してください: npm run blocklist:add -- "https://…/#g=…"');
   const hashIndex = url.indexOf("#");
-  if (hashIndex < 0) throw new Error("URL に #game=… がありません");
-  const game = parseGameFromHash(url.slice(hashIndex));
+  if (hashIndex < 0) throw new Error("URL に #g=…（または #game=…）がありません");
+  // 新しい形式 (#g=) も、これまでの形式 (#game=) も読める
+  const game = await decodeShareHash(url.slice(hashIndex));
   if (!game) throw new Error("URL からゲームを読み取れませんでした");
 
   const key = await gameKey(game);

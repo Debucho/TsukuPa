@@ -8,7 +8,7 @@ interface SharedGameNoticeProps {
 }
 
 /**
- * 共有URL (#game=...) を開いた人に、タイトルや絵を見せる前に出す注意画面 (docs/compliance.md 既知 #6、2026-11-26 オーナー決定)
+ * 共有URL (#g=... など) やゲームファイルで開いた人に、タイトルや絵を見せる前に出す注意画面 (docs/compliance.md 既知 #6、2026-11-26 オーナー決定)
  * 文面はオーナーが決めたものをそのまま使う
  */
 export const SharedGameNotice: React.FC<SharedGameNoticeProps> = ({ onPlay }) => (
