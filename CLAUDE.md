@@ -35,6 +35,7 @@
 | `docs/blocklist-design.md` | 「表示しないリスト」の設計（2026-11-26 決定・実装済み） |
 | `docs/report-form.md` | 通報フォーム（Google フォーム）の文案と設定 |
 | `docs/publish-checklist.md` | リポジトリ公開前の見直し（チェックリスト） |
+| `docs/share-url-length-design.md` | 共有URLの長さ（Discord で送れない）対策案（提案中） |
 
 - 食い違いがあるときの優先順位は「実装（`src/schemas`）＞ `docs/schema-changes.md` ＞ 当初仕様書」。
 - オーナーの Google Drive にも `ORE_00_STATUS.md` などのプロジェクト文書があるが、**リポジトリが正**で、Drive は写し。エージェントは Drive を前提にしない。
