@@ -1,4 +1,4 @@
-import React, { useContext, useDeferredValue, useEffect, useMemo, useState } from "react";
+import React, { useContext, useDeferredValue, useEffect, useState } from "react";
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Eraser, FlipHorizontal2, FlipVertical2, PaintBucket, Pencil, Pipette, Slash, Square } from "lucide-react";
 import { EditorStoreContext, useEditorStore } from "../../store/hooks.js";
 import { describeReferences, findReferences } from "../../store/references.js";
@@ -14,6 +14,7 @@ import { FrameStrip } from "./FrameStrip.js";
 import { SpritePreview } from "./SpritePreview.js";
 import { SpriteList } from "./SpriteList.js";
 import { frameSwitchUsage, moveFrame, removeFrame, setFramePixels, SHARE_URL_WARN_LENGTH, shareUrlLength } from "./spriteActions.js";
+import { DISCORD_MESSAGE_LIMIT } from "../../../serializer/index.js";
 
 const TOOLS: { id: PixelTool; label: string; icon: React.ReactNode }[] = [
   { id: "pen", label: "ペン", icon: <Pencil className="h-4 w-4" /> },
@@ -67,10 +68,16 @@ export const SpritesTab: React.FC = () => {
 
   // 共有URLの長さの目安 (描いている間は遅らせて計算する)
   const deferredGame = useDeferredValue(game);
-  const shareLength = useMemo(
-    () => shareUrlLength(deferredGame, typeof window === "undefined" ? "" : window.location.href),
-    [deferredGame]
-  );
+  const [shareLength, setShareLength] = useState<number | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    void shareUrlLength(deferredGame, typeof window === "undefined" ? "" : window.location.href).then((n) => {
+      if (!cancelled) setShareLength(n);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [deferredGame]);
 
   const requestDeleteSprite = (id: string) => {
     const target = game.assets.sprites.find((s) => s.id === id);
@@ -113,11 +120,19 @@ export const SpritesTab: React.FC = () => {
           <SpriteList store={store} game={game} issues={issues} images={images} selectedId={selectedId} onDelete={requestDeleteSprite} />
           <div className="rounded-lg border border-slate-800 p-3 text-xs">
             <p className="font-bold text-slate-300">共有URLの長さの目安</p>
-            <p className={`mt-1 text-base font-black tabular-nums ${shareLength > SHARE_URL_WARN_LENGTH ? "text-amber-300" : "text-white"}`}>
-              約{shareLength.toLocaleString()}文字
+            <p
+              className={`mt-1 text-base font-black tabular-nums ${shareLength !== null && shareLength > DISCORD_MESSAGE_LIMIT ? "text-amber-300" : "text-white"}`}
+            >
+              {shareLength === null ? "計算中…" : `約${shareLength.toLocaleString()}文字`}
             </p>
             <p className="mt-1 text-slate-400">絵が細かいほど、コマやスプライトが多いほど長くなります。</p>
-            {shareLength > SHARE_URL_WARN_LENGTH && (
+            {/* Discord のメッセージの上限 (docs/share-url-length-design.md 案D) */}
+            {shareLength !== null && shareLength > DISCORD_MESSAGE_LIMIT && shareLength <= SHARE_URL_WARN_LENGTH && (
+              <p className="mt-1 font-bold text-amber-300" role="status">
+                Discord のふつうのメッセージ（{DISCORD_MESSAGE_LIMIT.toLocaleString()}文字まで）では送れない長さです。共有のときに「ゲームファイルで共有」も使えます。
+              </p>
+            )}
+            {shareLength !== null && shareLength > SHARE_URL_WARN_LENGTH && (
               <p className="mt-1 font-bold text-amber-300" role="status">
                 {SHARE_URL_WARN_LENGTH.toLocaleString()}文字を超えています。チャットやSNSでは扱いにくいことがあります。使っていないスプライトやコマを減らすと短くなります。
               </p>

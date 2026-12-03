@@ -1,5 +1,5 @@
 import { BaseGameDefinitionSchema, type GameDefinition } from "../../schemas/game.js";
-import { buildShareHash } from "../../serializer/index.js";
+import { encodeShareHash } from "../../serializer/index.js";
 import { isGameShaped } from "../store/persistence.js";
 import { validateGame } from "../store/validation.js";
 
@@ -49,8 +49,23 @@ export function exportFileName(game: GameDefinition): string {
 /**
  * 共有URLを作る。エラーがあるゲームは共有できないので null
  */
-export function buildShareUrl(game: GameDefinition, pageUrl: string): string | null {
+export async function buildShareUrl(game: GameDefinition, pageUrl: string): Promise<string | null> {
   if (validateGame(game).length > 0) return null;
   const base = pageUrl.split("#")[0];
-  return `${base}${buildShareHash(game)}`;
+  return `${base}${await encodeShareHash(game)}`;
+}
+
+/**
+ * ゲームファイル (.json) を保存させる。共有URLが長すぎるときは、このファイルを添付して共有する
+ * (docs/share-url-length-design.md 案C)
+ */
+export function downloadGameFile(game: GameDefinition): void {
+  const blob = new Blob([serializeGameJson(game)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = exportFileName(game);
+  a.click();
+  // すぐに解放すると、ブラウザがファイル名を読む前に消えて「download」という名前になることがある
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

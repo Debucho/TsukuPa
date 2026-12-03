@@ -2,7 +2,7 @@ import { afterEach, describe, it, expect, vi } from "vitest";
 import React from "react";
 import { renderToString } from "react-dom/server";
 import { watermelonBashGame } from "../src/fixtures/watermelon-bash.js";
-import { buildShareHash } from "../src/serializer/index.js";
+import { encodeShareHash } from "../src/serializer/index.js";
 import { createEditorStore, validateGame } from "../src/editor/store/index.js";
 import { EditorStoreContext } from "../src/editor/store/hooks.js";
 import { issueMessage } from "../src/editor/i18n/issueMessages.js";
@@ -31,19 +31,19 @@ function gameWithEmptySpriteName() {
 }
 
 describe("バグ#001: スプライト名を空にするとドット絵タブが消える", () => {
-  it("原因: 共有URLの作成はスキーマ検査に通らないゲームで例外を投げる", () => {
-    expect(() => buildShareHash(gameWithEmptySpriteName())).toThrow();
+  it("原因: 共有URLの作成はスキーマ検査に通らないゲームで例外を投げる", async () => {
+    await expect(encodeShareHash(gameWithEmptySpriteName())).rejects.toThrow();
   });
 
-  it("共有URLの長さの目安は、エラーがあっても例外を投げずに出す", () => {
+  it("共有URLの長さの目安は、エラーがあっても例外を投げずに出す", async () => {
     const page = "http://localhost:3000/editor";
     const valid = structuredClone(watermelonBashGame);
-    expect(shareUrlLength(valid, `${page}#game=old`)).toBe(page.length + buildShareHash(valid).length);
+    expect(await shareUrlLength(valid, `${page}#game=old`)).toBe(page.length + (await encodeShareHash(valid)).length);
     const invalid = gameWithEmptySpriteName();
-    const estimate = shareUrlLength(invalid, page);
+    const estimate = await shareUrlLength(invalid, page);
     expect(estimate).toBeGreaterThan(page.length);
     // 名前が数文字違うだけなので、元の長さとほぼ同じになる
-    expect(Math.abs(estimate - shareUrlLength(valid, page))).toBeLessThan(200);
+    expect(Math.abs(estimate - (await shareUrlLength(valid, page)))).toBeLessThan(200);
   });
 
   it("名前が空のスプライトを選んでいても、ドット絵タブを描画できる（エラーは一覧に残る）", () => {

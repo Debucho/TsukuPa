@@ -1,11 +1,11 @@
 import { describe, it, expect } from "vitest";
 import { watermelonBashGame } from "../src/fixtures/watermelon-bash.js";
 import { dodgeRockGame } from "../src/fixtures/dodge-rock.js";
-import { buildShareHash, compressGameToUrlSafe } from "../src/serializer/index.js";
+import { buildShareHash, compressGameToUrlSafe, encodeShareHash } from "../src/serializer/index.js";
 import { buildShareUrl, exportFileName, parseGameJson, serializeGameJson } from "../src/editor/io/gameFiles.js";
 import { describeIssueLocation, selectionForPath, tabForPath } from "../src/editor/issueLocation.js";
 import { isTextInputTarget, matchShortcut } from "../src/editor/shortcuts.js";
-import { resolveInitialMode } from "../src/appMode.js";
+import { loadSharedMode, resolveInitialMode } from "../src/appMode.js";
 import { createEditorStore } from "../src/editor/store/store.js";
 
 const key = (k: string, mods: Partial<{ ctrl: boolean; meta: boolean; shift: boolean; alt: boolean }> = {}) => ({
@@ -48,27 +48,30 @@ describe("JSONの読み込み・書き出し", () => {
 });
 
 describe("共有URL", () => {
-  it("ページURLの # 以降を差し替えて #game= を付ける", () => {
-    const url = buildShareUrl(dodgeRockGame, "https://example.com/app/?x=1#old");
-    expect(url).toBe(`https://example.com/app/?x=1${buildShareHash(dodgeRockGame)}`);
+  it("ページURLの # 以降を差し替えて #g= を付ける", async () => {
+    const url = await buildShareUrl(dodgeRockGame, "https://example.com/app/?x=1#old");
+    expect(url).toBe(`https://example.com/app/?x=1${await encodeShareHash(dodgeRockGame)}`);
   });
 
-  it("エラーがあるゲームは共有URLを作らない", () => {
+  it("エラーがあるゲームは共有URLを作らない", async () => {
     const broken = structuredClone(watermelonBashGame);
     broken.counters = [];
-    expect(buildShareUrl(broken, "https://example.com/")).toBeNull();
+    expect(await buildShareUrl(broken, "https://example.com/")).toBeNull();
   });
 });
 
 describe("起動時の画面", () => {
-  it("#game= 付きはプレイヤー画面でそのゲームを開く", () => {
-    const mode = resolveInitialMode(buildShareHash(dodgeRockGame));
-    expect(mode.mode).toBe("player");
-    if (mode.mode === "player") expect(mode.game?.metadata.id).toBe(dodgeRockGame.metadata.id);
+  it("共有URLは、まず読み込み中にしてから、プレイヤー画面でそのゲームを開く", async () => {
+    for (const hash of [await encodeShareHash(dodgeRockGame), buildShareHash(dodgeRockGame)]) {
+      expect(resolveInitialMode(hash)).toEqual({ mode: "loading", hash });
+      const mode = await loadSharedMode(hash);
+      expect(mode.mode).toBe("player");
+      if (mode.mode === "player") expect(mode.game?.metadata.id).toBe(dodgeRockGame.metadata.id);
+    }
   });
 
-  it("旧形式の #<圧縮データ> もプレイヤー画面で開く", () => {
-    expect(resolveInitialMode(`#${compressGameToUrlSafe(dodgeRockGame)}`).mode).toBe("player");
+  it("旧形式の #<圧縮データ> もプレイヤー画面で開く", async () => {
+    expect((await loadSharedMode(`#${compressGameToUrlSafe(dodgeRockGame)}`)).mode).toBe("player");
   });
 
   it("ハッシュなしはエディタ", () => {
@@ -76,10 +79,12 @@ describe("起動時の画面", () => {
     expect(resolveInitialMode("#")).toEqual({ mode: "editor" });
   });
 
-  it("壊れた共有URLはエディタを開いてお知らせを出す", () => {
-    const mode = resolveInitialMode("#game=broken-data");
-    expect(mode.mode).toBe("editor");
-    if (mode.mode === "editor") expect(mode.notice).toContain("共有URL");
+  it("壊れた共有URLはエディタを開いてお知らせを出す", async () => {
+    for (const hash of ["#game=broken-data", "#g=AAAA"]) {
+      const mode = await loadSharedMode(hash);
+      expect(mode.mode).toBe("editor");
+      if (mode.mode === "editor") expect(mode.notice).toContain("共有URL");
+    }
   });
 });
 

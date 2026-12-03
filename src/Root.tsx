@@ -4,7 +4,7 @@ import { App } from "./App.js";
 import { EditorApp } from "./editor/EditorApp.js";
 import { Dialog } from "./editor/layout/Dialog.js";
 import { loadDraft, saveDraft, type KeyValueStorage } from "./editor/store/persistence.js";
-import { resolveInitialMode, type AppMode } from "./appMode.js";
+import { loadSharedMode, resolveInitialMode, type AppMode } from "./appMode.js";
 import { SharedGameNotice } from "./sharing/SharedGameNotice.js";
 import { BlockedGameNotice, CheckingSharedGame } from "./sharing/BlockedGameNotice.js";
 import { isGameBlocked, loadBlocklist } from "./sharing/blocklist.js";
@@ -23,7 +23,7 @@ function clearHash(): void {
 
 /**
  * プレイヤー画面とエディタの切り替え
- * 共有URL (#game=...) ならプレイヤー画面、それ以外はエディタで起動する
+ * 共有URL (#g=...、これまでの #game=...) ならプレイヤー画面、それ以外はエディタで起動する
  */
 export const Root: React.FC = () => {
   const [mode, setMode] = useState<AppMode>(() => resolveInitialMode(window.location.hash));
@@ -33,6 +33,19 @@ export const Root: React.FC = () => {
   // 共有URLのゲームが「表示しないリスト」にあるか (照らし合わせている間は中身を出さない)
   const [blockCheck, setBlockCheck] = useState<"checking" | "blocked" | "ok">("checking");
   const sharedGame = mode.mode === "player" && mode.shared ? mode.game : null;
+
+  // 共有URLのゲームを読み込む (読み込みは非同期。終わるまでは「読み込み中…」)
+  const loadingHash = mode.mode === "loading" ? mode.hash : null;
+  useEffect(() => {
+    if (loadingHash === null) return;
+    let cancelled = false;
+    void loadSharedMode(loadingHash).then((next) => {
+      if (!cancelled) setMode(next);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [loadingHash]);
 
   useEffect(() => {
     if (!sharedGame) return;
@@ -52,7 +65,7 @@ export const Root: React.FC = () => {
   useEffect(() => {
     const onHashChange = () => {
       const next = resolveInitialMode(window.location.hash);
-      if (next.mode === "player") {
+      if (next.mode === "loading") {
         setNoticeAccepted(false);
         setBlockCheck("checking");
         setMode(next);
@@ -61,6 +74,14 @@ export const Root: React.FC = () => {
     window.addEventListener("hashchange", onHashChange);
     return () => window.removeEventListener("hashchange", onHashChange);
   }, []);
+
+  /** ゲームファイルや JSON から開いたゲームも、共有URLと同じく注意画面と表示しないリストを通す */
+  const openSharedGame = (game: GameDefinition) => {
+    clearHash();
+    setNoticeAccepted(false);
+    setBlockCheck("checking");
+    setMode({ mode: "player", game, shared: true });
+  };
 
   const openEditorWith = (game: GameDefinition) => {
     saveDraft(browserStorage, game);
@@ -78,6 +99,8 @@ export const Root: React.FC = () => {
       openEditorWith(game);
     }
   };
+
+  if (mode.mode === "loading") return <CheckingSharedGame />;
 
   if (mode.mode === "editor") {
     return (
@@ -109,7 +132,7 @@ export const Root: React.FC = () => {
 
   return (
     <>
-      <App initialGame={mode.game} onEdit={handleEdit} />
+      <App initialGame={mode.game} onEdit={handleEdit} onOpenGame={openSharedGame} />
       {pendingEdit && (
         <Dialog
           title="このゲームを編集"

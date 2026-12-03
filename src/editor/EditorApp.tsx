@@ -9,7 +9,9 @@ import { attachAutosave, loadDraft, type KeyValueStorage } from "./store/persist
 import type { ValidationIssue } from "./store/validation.js";
 import { EDITOR_TABS, selectionForPath, tabForPath, type EditorTab } from "./issueLocation.js";
 import { isTextInputTarget, matchShortcut } from "./shortcuts.js";
-import { buildShareUrl, exportFileName, parseGameJson, serializeGameJson } from "./io/gameFiles.js";
+import { buildShareUrl, downloadGameFile, parseGameJson } from "./io/gameFiles.js";
+import { DISCORD_MESSAGE_LIMIT } from "../serializer/index.js";
+import { isTooLargeFile, TOO_LARGE_MESSAGE } from "../sharing/game-file.js";
 import { EditorHeader, type MenuAction } from "./layout/EditorHeader.js";
 import { LicenseLinks } from "../sharing/LicenseLinks.js";
 import { IssuePanel } from "./layout/IssuePanel.js";
@@ -104,17 +106,9 @@ const EditorScreen: React.FC<{ store: EditorStore; onOpenPlayer: () => void; ini
       case "import":
         fileInputRef.current?.click();
         break;
-      case "export": {
-        const game = store.getState().game;
-        const blob = new Blob([serializeGameJson(game)], { type: "application/json" });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = exportFileName(game);
-        a.click();
-        URL.revokeObjectURL(url);
+      case "export":
+        downloadGameFile(store.getState().game);
         break;
-      }
       case "player":
         onOpenPlayer();
         break;
@@ -125,6 +119,11 @@ const EditorScreen: React.FC<{ store: EditorStore; onOpenPlayer: () => void; ini
   };
 
   const handleImportFile = async (file: File) => {
+    // ほかの人から受け取ったファイルも読むので、大きすぎるものは中身を読まない (上限 1MB)
+    if (isTooLargeFile(file)) {
+      setDialog({ kind: "notice", title: "読み込めませんでした", message: TOO_LARGE_MESSAGE });
+      return;
+    }
     const result = parseGameJson(await file.text());
     if (result.ok) {
       askReplace(`「${file.name}」を読み込む`, result.game);
@@ -133,8 +132,8 @@ const EditorScreen: React.FC<{ store: EditorStore; onOpenPlayer: () => void; ini
     }
   };
 
-  const handleShare = () => {
-    const url = buildShareUrl(store.getState().game, window.location.href);
+  const handleShare = async () => {
+    const url = await buildShareUrl(store.getState().game, window.location.href);
     if (url) setDialog({ kind: "share", url });
   };
 
@@ -243,7 +242,9 @@ const EditorScreen: React.FC<{ store: EditorStore; onOpenPlayer: () => void; ini
         </Dialog>
       )}
 
-      {dialog?.kind === "share" && <ShareDialog url={dialog.url} onClose={closeDialog} />}
+      {dialog?.kind === "share" && (
+        <ShareDialog url={dialog.url} onClose={closeDialog} onSaveFile={() => downloadGameFile(store.getState().game)} />
+      )}
 
       {dialog?.kind === "licenses" && (
         <Dialog title="ライセンス" onCancel={closeDialog}>
@@ -260,7 +261,7 @@ const EditorScreen: React.FC<{ store: EditorStore; onOpenPlayer: () => void; ini
   );
 };
 
-const ShareDialog: React.FC<{ url: string; onClose: () => void }> = ({ url, onClose }) => {
+const ShareDialog: React.FC<{ url: string; onClose: () => void; onSaveFile: () => void }> = ({ url, onClose, onSaveFile }) => {
   const [copied, setCopied] = useState<"idle" | "done" | "failed">("idle");
   const inputRef = useRef<HTMLInputElement | null>(null);
 
@@ -292,6 +293,24 @@ const ShareDialog: React.FC<{ url: string; onClose: () => void }> = ({ url, onCl
       <p className="mt-2 text-xs text-slate-400">
         {copied === "failed" ? "自動でコピーできませんでした。選択された文字をコピーしてください。" : `${url.length.toLocaleString()}文字`}
       </p>
+      {/* 長さの案内 (docs/share-url-length-design.md 案D) */}
+      {url.length > DISCORD_MESSAGE_LIMIT && (
+        <p role="status" className="mt-2 text-xs font-bold text-amber-300">
+          Discord のふつうのメッセージ（{DISCORD_MESSAGE_LIMIT.toLocaleString()}文字まで）では送れない長さです。下の「ゲームファイルで共有」を使ってください。
+        </p>
+      )}
+      <div className="mt-4 border-t border-slate-700 pt-3">
+        <p className="text-xs font-bold text-slate-200">ゲームファイルで共有</p>
+        <p className="mt-1 text-xs text-slate-400">
+          URLが長すぎて送れないときは、ゲームファイル（.json）を保存して、メッセージに添付してください。受け取った人は、ツクパのプレイヤー画面の「ファイルから開く」で遊べます。
+        </p>
+        <button
+          onClick={onSaveFile}
+          className="mt-2 rounded-md border border-slate-600 bg-slate-800 px-3 py-1.5 text-xs font-bold text-slate-100 hover:bg-slate-700"
+        >
+          ゲームファイルを保存
+        </button>
+      </div>
     </Dialog>
   );
 };

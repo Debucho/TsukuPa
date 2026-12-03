@@ -1,12 +1,14 @@
 import React, { useState } from "react";
 import type { GameDefinition } from "../../schemas/game.js";
-import { buildShareHash } from "../../serializer/index.js";
+import { encodeShareHash } from "../../serializer/index.js";
+import { parsePlayableGame, readPlayableGameFile } from "../../sharing/game-file.js";
 import {
   BookOpen,
   Check,
   Copy,
   Eye,
   EyeOff,
+  FolderOpen,
   Pause,
   Play,
   RotateCcw,
@@ -29,6 +31,8 @@ interface ControlPanelProps {
   onToggleAutoReplay: () => void;
   currentGameDef: GameDefinition;
   onLoadCustomGame: (game: GameDefinition) => void;
+  /** ゲームファイルを読めなかったとき */
+  onFileError: (message: string) => void;
   onOpenSlides: () => void;
 }
 
@@ -46,6 +50,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
   onToggleAutoReplay,
   currentGameDef,
   onLoadCustomGame,
+  onFileError,
   onOpenSlides,
 }) => {
   const [copied, setCopied] = useState(false);
@@ -79,15 +84,22 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
     },
   ];
 
-  const handleCopyShareUrl = () => {
+  const handleCopyShareUrl = async () => {
     try {
-      const url = `${window.location.origin}${window.location.pathname}${buildShareHash(currentGameDef)}`;
-      navigator.clipboard.writeText(url);
+      const url = `${window.location.origin}${window.location.pathname}${await encodeShareHash(currentGameDef)}`;
+      await navigator.clipboard.writeText(url);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch (e) {
       console.error("Failed to copy share url", e);
     }
+  };
+
+  /** ゲームファイル (.json) から開く (docs/share-url-length-design.md 案C) */
+  const handleOpenFile = async (file: File) => {
+    const result = await readPlayableGameFile(file);
+    if (result.ok) onLoadCustomGame(result.game);
+    else onFileError(result.error);
   };
 
   const handleOpenJsonModal = () => {
@@ -97,13 +109,11 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
   };
 
   const handleApplyJson = () => {
-    try {
-      const parsed = JSON.parse(jsonText);
-      onLoadCustomGame(parsed);
-      setShowJsonModal(false);
-    } catch (err: unknown) {
-      setJsonError(err instanceof Error ? err.message : "JSONパースエラー");
-    }
+    // 遊べるゲームかを確かめてから開く (共有URLと同じく、注意画面と表示しないリストを通る)
+    const result = parsePlayableGame(jsonText);
+    if (!result.ok) return setJsonError(result.error);
+    onLoadCustomGame(result.game);
+    setShowJsonModal(false);
   };
 
   return (
@@ -199,11 +209,26 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
           <button
             onClick={handleCopyShareUrl}
             className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-lg bg-slate-800 hover:bg-slate-750 border border-slate-700 text-slate-300"
-            title="lz-string圧縮URLをクリップボードにコピー"
+            title="共有URLをクリップボードにコピー"
           >
             {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Share2 className="w-3.5 h-3.5" />}
             {copied ? "Copied!" : "Share URL"}
           </button>
+
+          <label className="flex cursor-pointer items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-lg bg-slate-800 hover:bg-slate-750 border border-slate-700 text-slate-300">
+            <FolderOpen className="w-3.5 h-3.5" />
+            ファイルから開く
+            <input
+              type="file"
+              accept=".json,application/json"
+              className="sr-only"
+              onChange={(e) => {
+                const file = e.currentTarget.files?.[0];
+                e.currentTarget.value = "";
+                if (file) void handleOpenFile(file);
+              }}
+            />
+          </label>
 
           <button
             onClick={handleOpenJsonModal}

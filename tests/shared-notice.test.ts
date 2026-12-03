@@ -5,9 +5,10 @@ import { renderToString } from "react-dom/server";
 import { dodgeRockGame } from "../src/fixtures/dodge-rock.js";
 import { watermelonBashGame } from "../src/fixtures/watermelon-bash.js";
 import { trashSortingGame } from "../src/fixtures/trash-sorting.js";
-import { buildShareHash, compressGameToUrlSafe, parseGameFromHash } from "../src/serializer/index.js";
+import { buildShareHash, compressGameToUrlSafe, encodeShareHash, parseGameFromHash } from "../src/serializer/index.js";
 import { BlocklistSchema, gameKey, isGameBlocked, loadBlocklist } from "../src/sharing/blocklist.js";
-import { resolveInitialMode } from "../src/appMode.js";
+import { loadSharedMode } from "../src/appMode.js";
+import { parsePlayableGame } from "../src/sharing/game-file.js";
 import { SharedGameNotice } from "../src/sharing/SharedGameNotice.js";
 import { REPORT_FORM_URL, isReportFormPlaceholder } from "../src/sharing/report.js";
 
@@ -22,9 +23,10 @@ const NOTICE_LINES = [
 ];
 
 describe("共有URLを開いた人への注意画面 (#6)", () => {
-  it("共有URLから開いたゲームは「共有」として扱い、遊ぶ前に注意画面を出す", () => {
-    const mode = resolveInitialMode(buildShareHash(dodgeRockGame));
-    expect(mode).toMatchObject({ mode: "player", shared: true });
+  it("共有URLから開いたゲームは「共有」として扱い、遊ぶ前に注意画面を出す", async () => {
+    for (const hash of [await encodeShareHash(dodgeRockGame), buildShareHash(dodgeRockGame)]) {
+      expect(await loadSharedMode(hash)).toMatchObject({ mode: "player", shared: true });
+    }
   });
 
   it("決めた文面をそのまま出し、ゲームのタイトルは出さない", () => {
@@ -107,5 +109,23 @@ describe("ライセンスの表示", () => {
     }
     const ofl = readFileSync(new URL("../public/licenses/noto-sans-jp-OFL.txt", import.meta.url), "utf8");
     expect(ofl).toContain("SIL Open Font License, Version 1.1");
+  });
+});
+
+describe("ゲームファイルで共有 (docs/share-url-length-design.md 案C)", () => {
+  it("エディタで保存したゲームファイルを、プレイヤー画面で開ける", () => {
+    const result = parsePlayableGame(JSON.stringify(dodgeRockGame, null, 2));
+    expect(result.ok).toBe(true);
+    if (result.ok) expect(result.game.metadata.id).toBe(dodgeRockGame.metadata.id);
+  });
+
+  it("読めないファイルや、直すところがあるゲームは開かずに案内する", () => {
+    const broken = structuredClone(watermelonBashGame);
+    broken.counters = [];
+    for (const text of ["これはJSONではない", JSON.stringify({ hello: 1 }), JSON.stringify(broken)]) {
+      const result = parsePlayableGame(text);
+      expect(result.ok).toBe(false);
+      if (!result.ok) expect(result.error.length).toBeGreaterThan(0);
+    }
   });
 });

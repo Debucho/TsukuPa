@@ -10,6 +10,7 @@ import { DebugHUD } from "./runtime/components/DebugHUD.js";
 import { ControlPanel } from "./runtime/components/ControlPanel.js";
 import { SlideModal } from "./runtime/components/SlideModal.js";
 import { LicenseLinks } from "./sharing/LicenseLinks.js";
+import { readPlayableGameFile } from "./sharing/game-file.js";
 import { Gamepad2, PencilRuler, Sparkles, Terminal } from "lucide-react";
 
 interface AppProps {
@@ -17,12 +18,17 @@ interface AppProps {
   initialGame?: GameDefinition | null;
   /** 表示中のゲームをエディタで編集する */
   onEdit?: (game: GameDefinition) => void;
+  /**
+   * ゲームファイルや JSON から開いたゲーム。共有URLと同じく、注意画面と表示しないリストを通すために Root に渡す
+   * (docs/share-url-length-design.md 案C)。渡さないときは、その場で読み込む
+   */
+  onOpenGame?: (game: GameDefinition) => void;
 }
 
 /**
  * プレイヤー画面: サンプルや共有URLのゲームを遊ぶ
  */
-export const App: React.FC<AppProps> = ({ initialGame = null, onEdit }) => {
+export const App: React.FC<AppProps> = ({ initialGame = null, onEdit, onOpenGame }) => {
   const engine = useMemo(() => new GameEngine(), []);
 
   const [currentGameId, setCurrentGameId] = useState<"watermelon" | "trash" | "dodge">("watermelon");
@@ -34,6 +40,8 @@ export const App: React.FC<AppProps> = ({ initialGame = null, onEdit }) => {
   const [counters, setCounters] = useState<Record<string, { value: number; label: string; min: number; max: number }>>({});
 
   const [isPaused, setIsPaused] = useState<boolean>(false);
+  // ゲームファイルを読めなかったときの案内
+  const [fileError, setFileError] = useState<string | null>(null);
   const [showHitboxes, setShowHitboxes] = useState<boolean>(false);
   const [muted, setMuted] = useState<boolean>(false);
   const [autoReplay, setAutoReplay] = useState<boolean>(true);
@@ -110,13 +118,30 @@ export const App: React.FC<AppProps> = ({ initialGame = null, onEdit }) => {
   };
 
   const handleLoadCustomGame = (game: GameDefinition) => {
+    setFileError(null);
+    if (onOpenGame) return onOpenGame(game);
     setCurrentGameDef(game);
     engine.loadGame(game);
     setCounters(engine.getCounters());
   };
 
   return (
-    <div className="flex flex-col min-h-screen bg-[#0b0e14] text-slate-100">
+    <div
+      className="flex flex-col min-h-screen bg-[#0b0e14] text-slate-100"
+      // ゲームファイル (.json) をドロップしても開ける (docs/share-url-length-design.md 案C)
+      onDragOver={(e) => {
+        if (e.dataTransfer.types.includes("Files")) e.preventDefault();
+      }}
+      onDrop={(e) => {
+        const file = e.dataTransfer.files[0];
+        if (!file) return;
+        e.preventDefault();
+        void readPlayableGameFile(file).then((result) => {
+          if (result.ok) handleLoadCustomGame(result.game);
+          else setFileError(result.error);
+        });
+      }}
+    >
       {/* トップナビゲーションバー */}
       <header className="flex items-center justify-between px-6 py-3.5 bg-[#01104b]/90 border-b border-blue-900/60 backdrop-blur-md sticky top-0 z-40 shadow-lg">
         <div className="flex items-center gap-3">
@@ -158,6 +183,11 @@ export const App: React.FC<AppProps> = ({ initialGame = null, onEdit }) => {
 
       {/* メインレイアウト */}
       <main className="flex-1 max-w-[1440px] w-full mx-auto p-4 md:p-6 flex flex-col gap-6">
+        {fileError && (
+          <p role="alert" className="mb-4 rounded-lg border border-rose-800 bg-rose-950/50 px-4 py-2 text-sm text-rose-100">
+            {fileError}
+          </p>
+        )}
         {/* ゲームタイトル & 説明バナー */}
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-4 bg-slate-900/60 border border-slate-800 rounded-xl">
           <div className="flex flex-col gap-1">
@@ -220,6 +250,7 @@ export const App: React.FC<AppProps> = ({ initialGame = null, onEdit }) => {
               onToggleAutoReplay={handleToggleAutoReplay}
               currentGameDef={currentGameDef}
               onLoadCustomGame={handleLoadCustomGame}
+              onFileError={setFileError}
               onOpenSlides={() => setIsSlideOpen(true)}
             />
           </div>
