@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import type { GameDefinition } from "../../schemas/game.js";
 import { encodeShareHash } from "../../serializer/index.js";
-import { parsePlayableGame } from "../../sharing/game-file.js";
+import { parsePlayableGame, readPlayableGameFile } from "../../sharing/game-file.js";
 import {
   BookOpen,
   Check,
@@ -97,7 +97,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
 
   /** ゲームファイル (.json) から開く (docs/share-url-length-design.md 案C) */
   const handleOpenFile = async (file: File) => {
-    const result = parsePlayableGame(await file.text());
+    const result = await readPlayableGameFile(file);
     if (result.ok) onLoadCustomGame(result.game);
     else onFileError(result.error);
   };

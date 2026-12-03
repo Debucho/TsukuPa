@@ -11,8 +11,11 @@ import {
   encodeShareHash,
   expandKeys,
   SHARE_KEY_TABLE,
+  MAX_GAME_DATA_LENGTH,
   shortenKeys,
 } from "../src/serializer/index.js";
+import { isTooLargeFile, parsePlayableGame, TOO_LARGE_MESSAGE } from "../src/sharing/game-file.js";
+import { SHARE_DIALOG_NOTICE } from "../src/editor/fields/notices.js";
 import { gameKey } from "../src/sharing/blocklist.js";
 
 const SAMPLES = [watermelonBashGame, trashSortingGame, dodgeRockGame];
@@ -113,5 +116,47 @@ describe("項目名の対応表", () => {
 
   it("知らない短い名前は例外になる", () => {
     expect(() => expandKeys({ zz: 1 })).toThrow();
+  });
+});
+
+describe("読み込むデータの大きさの上限（1MB。2026-12-03）", () => {
+  /** 中身をそのまま deflate-raw にして #g= にする (上限の検査用) */
+  async function rawHash(text: string): Promise<string> {
+    const stream = new Blob([new TextEncoder().encode(text)]).stream().pipeThrough(new CompressionStream("deflate-raw"));
+    const bytes = new Uint8Array(await new Response(stream).arrayBuffer());
+    let binary = "";
+    for (const b of bytes) binary += String.fromCharCode(b);
+    return `#g=${btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "")}`;
+  }
+
+  it("長すぎる共有URLは、中身を読まずに断る", async () => {
+    await expect(decodeShareHash(`#g=${"A".repeat(MAX_GAME_DATA_LENGTH + 1)}`)).rejects.toThrow("too large");
+  });
+
+  it("短くても、展開すると1MBを超える共有URLは途中で断る", async () => {
+    const hash = await rawHash(" ".repeat(MAX_GAME_DATA_LENGTH * 2));
+    expect(hash.length).toBeLessThan(10_000);
+    await expect(decodeShareHash(hash)).rejects.toThrow("too large");
+  });
+
+  it("大きすぎるゲームファイルは開かずに案内する", () => {
+    expect(isTooLargeFile({ size: MAX_GAME_DATA_LENGTH + 1 })).toBe(true);
+    expect(isTooLargeFile({ size: 50_000 })).toBe(false);
+    expect(parsePlayableGame(" ".repeat(MAX_GAME_DATA_LENGTH + 1))).toEqual({ ok: false, error: TOO_LARGE_MESSAGE });
+  });
+
+  it("ふつうの大きさのゲームは上限に関係なく読める", async () => {
+    for (const game of SAMPLES) {
+      expect(JSON.stringify(game).length).toBeLessThan(MAX_GAME_DATA_LENGTH / 10);
+      expect(await decodeShareHash(await encodeShareHash(game))).not.toBeNull();
+    }
+  });
+});
+
+describe("共有ダイアログの注意書き（2026-12-03）", () => {
+  it("URL とゲームファイルのどちらにも当てはまる言い方にする", () => {
+    expect(SHARE_DIALOG_NOTICE).toContain("共有したゲーム（URL・ゲームファイル）を開いた人に表示されます");
+    expect(SHARE_DIALOG_NOTICE).toContain("作者名も共有するデータに含まれます");
+    expect(SHARE_DIALOG_NOTICE).not.toContain("URLを開いた人");
   });
 });

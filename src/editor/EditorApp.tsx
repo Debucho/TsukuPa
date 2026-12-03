@@ -11,6 +11,7 @@ import { EDITOR_TABS, selectionForPath, tabForPath, type EditorTab } from "./iss
 import { isTextInputTarget, matchShortcut } from "./shortcuts.js";
 import { buildShareUrl, downloadGameFile, parseGameJson } from "./io/gameFiles.js";
 import { DISCORD_MESSAGE_LIMIT } from "../serializer/index.js";
+import { isTooLargeFile, TOO_LARGE_MESSAGE } from "../sharing/game-file.js";
 import { EditorHeader, type MenuAction } from "./layout/EditorHeader.js";
 import { LicenseLinks } from "../sharing/LicenseLinks.js";
 import { IssuePanel } from "./layout/IssuePanel.js";
@@ -118,6 +119,11 @@ const EditorScreen: React.FC<{ store: EditorStore; onOpenPlayer: () => void; ini
   };
 
   const handleImportFile = async (file: File) => {
+    // ほかの人から受け取ったファイルも読むので、大きすぎるものは中身を読まない (上限 1MB)
+    if (isTooLargeFile(file)) {
+      setDialog({ kind: "notice", title: "読み込めませんでした", message: TOO_LARGE_MESSAGE });
+      return;
+    }
     const result = parseGameJson(await file.text());
     if (result.ok) {
       askReplace(`「${file.name}」を読み込む`, result.game);
@@ -290,7 +296,7 @@ const ShareDialog: React.FC<{ url: string; onClose: () => void; onSaveFile: () =
       {/* 長さの案内 (docs/share-url-length-design.md 案D) */}
       {url.length > DISCORD_MESSAGE_LIMIT && (
         <p role="status" className="mt-2 text-xs font-bold text-amber-300">
-          {DISCORD_MESSAGE_LIMIT.toLocaleString()}文字を超えているので、Discord では送れません。下の「ゲームファイルで共有」を使ってください。
+          Discord のふつうのメッセージ（{DISCORD_MESSAGE_LIMIT.toLocaleString()}文字まで）では送れない長さです。下の「ゲームファイルで共有」を使ってください。
         </p>
       )}
       <div className="mt-4 border-t border-slate-700 pt-3">

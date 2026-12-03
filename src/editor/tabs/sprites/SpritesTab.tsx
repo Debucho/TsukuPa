@@ -129,7 +129,7 @@ export const SpritesTab: React.FC = () => {
             {/* Discord のメッセージの上限 (docs/share-url-length-design.md 案D) */}
             {shareLength !== null && shareLength > DISCORD_MESSAGE_LIMIT && shareLength <= SHARE_URL_WARN_LENGTH && (
               <p className="mt-1 font-bold text-amber-300" role="status">
-                {DISCORD_MESSAGE_LIMIT.toLocaleString()}文字を超えると、Discord では送れません。共有のときに「ゲームファイルで共有」も使えます。
+                Discord のふつうのメッセージ（{DISCORD_MESSAGE_LIMIT.toLocaleString()}文字まで）では送れない長さです。共有のときに「ゲームファイルで共有」も使えます。
               </p>
             )}
             {shareLength !== null && shareLength > SHARE_URL_WARN_LENGTH && (

@@ -10,7 +10,7 @@ import { DebugHUD } from "./runtime/components/DebugHUD.js";
 import { ControlPanel } from "./runtime/components/ControlPanel.js";
 import { SlideModal } from "./runtime/components/SlideModal.js";
 import { LicenseLinks } from "./sharing/LicenseLinks.js";
-import { parsePlayableGame } from "./sharing/game-file.js";
+import { readPlayableGameFile } from "./sharing/game-file.js";
 import { Gamepad2, PencilRuler, Sparkles, Terminal } from "lucide-react";
 
 interface AppProps {
@@ -136,8 +136,7 @@ export const App: React.FC<AppProps> = ({ initialGame = null, onEdit, onOpenGame
         const file = e.dataTransfer.files[0];
         if (!file) return;
         e.preventDefault();
-        void file.text().then((text) => {
-          const result = parsePlayableGame(text);
+        void readPlayableGameFile(file).then((result) => {
           if (result.ok) handleLoadCustomGame(result.game);
           else setFileError(result.error);
         });

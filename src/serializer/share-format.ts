@@ -61,6 +61,36 @@ export function expandKeys(value: unknown): unknown {
   return value;
 }
 
+/**
+ * 読み込むゲームのデータの大きさの上限 (文字数・バイト数。2026-12-03 オーナー決定)
+ * ほかの人から受け取った URL やファイルが極端に大きくて画面が固まるのを防ぐ。ツクパのゲームは大きくても数十KB
+ */
+export const MAX_GAME_DATA_LENGTH = 1_000_000;
+
+/** 展開しながら大きさを数え、上限を超えたら途中でやめる (小さなデータが巨大に膨らむのを防ぐ) */
+async function inflateLimited(bytes: Uint8Array): Promise<Uint8Array> {
+  const reader = new Blob([new Uint8Array(bytes)]).stream().pipeThrough(new DecompressionStream("deflate-raw")).getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.length;
+    if (total > MAX_GAME_DATA_LENGTH) {
+      await reader.cancel();
+      throw new Error("Share data is too large");
+    }
+    chunks.push(value);
+  }
+  const out = new Uint8Array(total);
+  let offset = 0;
+  for (const c of chunks) {
+    out.set(c, offset);
+    offset += c.length;
+  }
+  return out;
+}
+
 async function pipe(bytes: Uint8Array, stream: CompressionStream | DecompressionStream): Promise<Uint8Array> {
   // ArrayBuffer に載せ直す (SharedArrayBuffer の型を Blob が受け付けないため)
   const out = new Blob([new Uint8Array(bytes)]).stream().pipeThrough(stream);
@@ -102,9 +132,10 @@ export async function encodeShareData(value: unknown): Promise<string> {
 export async function decodeShareHash(hash: string): Promise<GameDefinition | null> {
   const body = hash.startsWith("#") ? hash.slice(1) : hash;
   if (!body) return null;
+  if (body.length > MAX_GAME_DATA_LENGTH) throw new Error("Share data is too large");
   const encoded = new URLSearchParams(body).get(SHARE_HASH_KEY);
   if (encoded === null) return parseGameFromHash(hash);
-  const bytes = await pipe(fromBase64Url(encoded), new DecompressionStream("deflate-raw"));
+  const bytes = await inflateLimited(fromBase64Url(encoded));
   return GameDefinitionSchema.parse(expandKeys(JSON.parse(new TextDecoder().decode(bytes))));
 }
 
