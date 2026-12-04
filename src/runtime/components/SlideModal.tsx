@@ -20,7 +20,7 @@ export const SlideModal: React.FC<SlideModalProps> = ({ isOpen, onClose }) => {
               Specifications & Manual
             </span>
             <h3 className="text-sm font-bold">
-              10秒ゲーム最小実行エンジン 仕様・操作説明書スライド
+              ツクパの実行エンジン 仕様・操作説明書スライド
             </h3>
           </div>
 

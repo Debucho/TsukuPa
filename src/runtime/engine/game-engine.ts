@@ -12,7 +12,7 @@ import { collectDraggableObjectIds, InputDispatcher } from "../input/input.js";
 import { LogicEvaluator, type EvaluatorContext } from "./evaluator.js";
 
 /**
- * ツクパ 10秒ゲーム最小実行エンジン
+ * ツクパの実行エンジン（10秒ゲームを動かす）
  */
 
 /**
