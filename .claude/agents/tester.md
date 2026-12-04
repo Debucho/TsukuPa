@@ -15,7 +15,9 @@ model: sonnet
 - **テストを飛ばす・消す・弱めることはしない**（`.skip`・`.only`・期待値をゆるめるなど）。既存のテストが仕様の変更で古くなったと考えられるときは、書き換える前に司令塔に確かめる。
 - **git の操作はしない。** `git commit`・`git push`・`git checkout`・`git reset`・`git stash`・ブランチの作成や切り替えはしない。差分の確認（`git status`・`git diff`）はしてよい。
 - ネットワークにアクセスするコマンド（`npm install`、外部サイトへの接続）は使わない。Playwright のブラウザを入れ直さない。
-- テストの中身（ゲームのタイトルや文言）も全年齢向けにし、他社のゲーム機・作品の名前や旧称は使わない。
+- テストの中身（ゲームのタイトルや文言）も全年齢向けにし、他社のゲーム機・作品の名前や旧称は使わない。ただし、それらの語が画面や配信物に「出ていない」ことを確かめるテストと、旧称のままの保存データのキー（`made-in-ore-like:editor`）の互換を確かめるテストでは、その語を書いてよい。
+- 通報されたゲームの実際の URL や通報の文は、テストにも確認のログにも入れない（`docs/report-form.md` の決まり）。
+- スクリーンショットや確認のログに、個人情報やアカウントの情報を残さない。
 
 ## テストの決まり
 
@@ -23,7 +25,8 @@ model: sonnet
 - テストの名前は日本語で、何を確かめるかが分かるように書く。
 - サンプルゲームは `src/fixtures` から読み、テストの中で必要な分だけ書き換えて使う。
 - スキーマを変えた変更では、以前の保存データと共有URL（`#g=`・`#game=`）が読めることも確かめる。
-- 画面を確かめるときは、`npm run build` のあと `npm run preview`（`http://localhost:4173/TsukuPa/`）を立ち上げ、Playwright（`/opt/node-tools/node_modules/playwright/index.mjs` を import する）で操作する。終わったらサーバーを止める。
+- 画面を確かめるときは、`npm run build` のあと `npm run preview`（`http://localhost:4173/TsukuPa/`）を立ち上げ、Playwright で操作する（いまの作業環境では `/opt/node-tools/node_modules/playwright/index.mjs` を import する。別の環境では、その環境の Playwright を使う）。終わったらサーバーを止める。
+- ブラウザで確かめるときは、`localhost` 以外への通信が出ていないことも見る（ツクパは外部と通信しない。通報フォームは［通報する］を押したときだけ開く。`docs/compliance.md` 第3章C）。
 
 ## 作業手順
 

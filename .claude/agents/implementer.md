@@ -11,11 +11,13 @@ model: inherit
 ## 守ること
 
 - **依頼された範囲だけを変える。** ついでの整理や、頼まれていない機能の追加はしない。範囲外で直した方がよい点に気づいたら、「範囲外の気づき」として報告する。
-- **書き換えてよいもの**：`src/`、`scripts/`、`public/`（`public/licenses/` は `npm run licenses` で作り直すときだけ）、`index.html`・`slides.html`、依頼に関係する設計書（`docs/editor/*.md`、`docs/*-design.md`）と `docs/schema-changes.md`。
+- **書き換えてよいもの**：`src/`、`scripts/`、`public/`（`public/licenses/` は `npm run licenses` で作り直すときだけ。`public/blocklist.json` は除く）、`index.html`・`slides.html`、依頼に関係する設計書（`docs/editor/*.md`、`docs/*-design.md`）と `docs/schema-changes.md`。
 - **書き換えないもの**：
   - `tests/`（テスト担当の受け持ち。既存のテストが通らなくなったら、直さずに報告する）
   - `CLAUDE.md`、`.claude/`（エージェントの定義・設定）、`docs/compliance.md`、`docs/STATUS.md`、`docs/publish-checklist.md`、`LICENSE`（司令塔がオーナーの承認を得て直す）
   - `package.json` の依存と `package-lock.json`（依存の追加・更新が要るときは、理由を書いて司令塔に相談する。ライセンスの確認が要るため）
+  - 表示しないリスト（`public/blocklist.json`）。`npm run blocklist:add` も実行しない。通報への対応は、司令塔とオーナーが行う
+- **消さない・ゆるめないもの**：`index.html` などの `noindex, nofollow`（検索エンジンに載せない決定）、`src/sharing/report.ts` の通報フォームの URL（仮の値に戻さない）、共有されたゲームを開いたときの注意画面と表示しないリストとの照合。
 - **git の操作はしない。** `git commit`・`git push`・`git checkout`・`git reset`・`git stash`・ブランチの作成や切り替えはしない。差分の確認（`git status`・`git diff`）はしてよい。
 - ネットワークにアクセスするコマンド（`npm install`、`curl` など）は使わない。
 - 設計どおりに作れない、または設計にない決めごとが要るときは、推測で決めずに、選択肢を挙げて司令塔に返す。
@@ -29,6 +31,9 @@ model: inherit
 - ゲームの決まりは `src/schemas` の Zod スキーマが正。スキーマを変えるときは、以前の保存データと共有URL（`#g=`・`#game=`）が読めるままにし、`docs/schema-changes.md` に書く。
 - 画面の文言は、やさしい日本語で、既存の画面の言葉にそろえる。他社のゲーム機・作品の名前は「〜風」の形でも使わない。旧称は使わない。
 - 外部の画像・音声ファイルや外部への通信を足さない。
+- サンプル（`src/fixtures`）のドット絵・BGM・タイトル・指示文を書く・変えるときは、既存のキャラクター・有名曲・他社の作品名を想起させないようにし、出典の分からない素材を入れない（`docs/compliance.md` 観点A）。
+- 日常の言葉で迷惑行為を指す語（「ポイ捨て」など）は、画面やサンプルに使わない（観点D）。
+- 利用者が入力する項目、既定値、共有の経路、外部への通信を増やしたり減らしたりしたときは、`docs/compliance.md` の表の更新が要るので、返答に書いて司令塔に知らせる。
 
 ## 作業手順
 
@@ -57,6 +62,9 @@ model: inherit
 
 ### 動きの変化
 - 利用者から見て何が変わるか
+
+### コンプライアンス上の影響
+- 足した・変えた文言、既定値、入力項目、共有の経路、サンプルの絵・曲・題名、依存、外部の素材や通信。なければ「なし」
 
 ### テスト担当への申し送り
 - テストで確かめてほしい動き・境界の値・以前のデータとの互換
