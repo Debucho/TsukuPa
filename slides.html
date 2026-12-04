@@ -585,7 +585,7 @@
     <!-- Slide 6: Web Audio 波形合成パイプライン (How) -->
     <div class="slide" data-index="6">
       <div class="slide-inner">
-        <h2 class="slide-title">オシレーター合成によるファミコン風3ch BGMとsfxr風SEが、ゼロアセットでの高速読込と低遅延発音を可能にする</h2>
+        <h2 class="slide-title">オシレーター合成による8ビット風3ch BGMとsfxr風SEが、ゼロアセットでの高速読込と低遅延発音を可能にする</h2>
         <p class="slide-lead">【示唆】外部オーディオファイルを一切ダウンロードせず、JSONデータ内の周波数・ノート定義から波形を直前生成する。</p>
 
         <div class="slide-content">
@@ -594,7 +594,7 @@
               <div class="flow-label" style="background:var(--blue-vivid);">Lead (矩形波)</div>
               <div class="flow-text">
                 OscillatorNode (square)<br>
-                ファミコン主旋律を再現。<br>
+                8ビット風の主旋律を再現。<br>
                 MIDIノート ➔ 周波数変換。
               </div>
             </div>
@@ -613,7 +613,7 @@
               <div class="flow-text">
                 AudioBufferSourceNode<br>
                 ホワイトノイズ＋ハイパス。<br>
-                ファミコン風スネア/シンバル。
+                8ビット風スネア/シンバル。
               </div>
             </div>
 
@@ -672,8 +672,8 @@
             <div class="grid-card">
               <div style="font-size:24px; font-weight:900; color:var(--blue-vivid); flex-shrink:0;">04</div>
               <div class="grid-card-body">
-                <h4>lz-string URL共有 ＆ JSON編集</h4>
-                <p>ハッシュURL（#game=...）での共有と、JSONモーダルによるゲーム定義の動的編集・即時反映。</p>
+                <h4>URL共有 ＆ JSON編集</h4>
+                <p>ハッシュURL（#g=...。2026-12-03 から。それまでの #game=... も開ける）での共有と、JSONモーダルによるゲーム定義の動的編集・即時反映。</p>
               </div>
             </div>
           </div>

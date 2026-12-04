@@ -231,7 +231,7 @@ export const SettingsTab: React.FC = () => {
           />
         </div>
         {soundEffects.length === 0 && (
-          <p className="text-xs text-slate-400">効果音は「サウンド」タブで作れるようになる予定です。</p>
+          <p className="text-xs text-slate-400">効果音は「効果音」タブで作れます。</p>
         )}
       </FieldGroup>
     </div>

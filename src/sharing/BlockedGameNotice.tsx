@@ -1,5 +1,9 @@
 import React from "react";
 
+/** 表示しないリストにあるゲームの見出しと文 (エディタの読み込みでも同じ文を出す) */
+export const BLOCKED_GAME_TITLE = "このゲームは表示できません";
+export const BLOCKED_GAME_MESSAGE = "内容を確認し、ツクパでは表示しないことにしたゲームです。";
+
 interface BlockedGameNoticeProps {
   /** ［ツクパを開く］を押したとき (共有URLの付かないトップ = エディタを開く) */
   onOpenTsukupa: () => void;
@@ -17,9 +21,9 @@ export const BlockedGameNotice: React.FC<BlockedGameNoticeProps> = ({ onOpenTsuk
       className="flex w-full max-w-md flex-col gap-4 rounded-xl border border-slate-700 bg-slate-900 p-6 text-slate-100 shadow-xl"
     >
       <h1 id="blocked-notice-title" className="text-lg font-black text-white">
-        このゲームは表示できません
+        {BLOCKED_GAME_TITLE}
       </h1>
-      <p className="text-sm leading-relaxed text-slate-200">内容を確認し、ツクパでは表示しないことにしたゲームです。</p>
+      <p className="text-sm leading-relaxed text-slate-200">{BLOCKED_GAME_MESSAGE}</p>
       <div>
         <button
           onClick={onOpenTsukupa}

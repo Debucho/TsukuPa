@@ -20,7 +20,7 @@ const VOICE_VOLUME: Record<BgmVoice, number> = { square: 0.5, triangle: 0.7, saw
 
 /**
  * Web Audio API 音響シンセサイザー
- * ファミコン風3ch BGM演奏とsfxr風SE合成
+ * 8ビット風3ch BGM演奏とsfxr風SE合成
  */
 export class AudioSynthesizer {
   private ctx: AudioContext | null = null;
@@ -232,7 +232,7 @@ export class AudioSynthesizer {
   }
 
   /**
-   * BGM再生開始（ファミコン風3トラック8小節ループ演奏）
+   * BGM再生開始（8ビット風3トラック8小節ループ演奏）
    */
   public startBGM(bgm: Bgm): void {
     this.stopBGM();
