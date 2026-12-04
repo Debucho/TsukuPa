@@ -151,9 +151,6 @@ export const App: React.FC<AppProps> = ({ initialGame = null, onEdit, onOpenGame
           <div>
             <h1 className="text-base font-extrabold tracking-tight text-white flex items-center gap-2">
               ツクパ（TsukuPa!）
-              <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-300 border border-blue-400/40">
-                v1.0.0
-              </span>
             </h1>
             <p className="text-xs text-blue-200/70 hidden sm:block">
               10秒ゲームを作って、URLひとつで共有して遊べる
