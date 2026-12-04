@@ -27,7 +27,7 @@ export const trashSortingGame: GameDefinition = {
   metadata: {
     id: "game_trash_sorting",
     title: "ゴミ箱シュート！",
-    author: "EcoMaster",
+    author: "ツクパ",
     description: "ゴミをドラッグしてゴミ箱へシュート！",
     timeLimitSeconds: 10,
     backgroundColor: "#2c3e50",

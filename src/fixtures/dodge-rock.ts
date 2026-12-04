@@ -29,7 +29,7 @@ export const dodgeRockGame: GameDefinition = {
   metadata: {
     id: "game_dodge_rock",
     title: "メテオフォールサバイバル！",
-    author: "ActionMaster",
+    author: "ツクパ",
     description: "落ちてくる巨岩を避けて10秒間生き残れ！",
     timeLimitSeconds: 10,
     backgroundColor: "#1b1b2f",

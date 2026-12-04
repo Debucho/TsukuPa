@@ -12,6 +12,8 @@ import { isTextInputTarget, matchShortcut } from "./shortcuts.js";
 import { buildShareUrl, downloadGameFile, parseGameJson } from "./io/gameFiles.js";
 import { DISCORD_MESSAGE_LIMIT } from "../serializer/index.js";
 import { isTooLargeFile, TOO_LARGE_MESSAGE } from "../sharing/game-file.js";
+import { isImportedGameBlocked } from "../sharing/blocklist.js";
+import { BLOCKED_GAME_MESSAGE, BLOCKED_GAME_TITLE } from "../sharing/BlockedGameNotice.js";
 import { EditorHeader, type MenuAction } from "./layout/EditorHeader.js";
 import { LicenseLinks } from "../sharing/LicenseLinks.js";
 import { IssuePanel } from "./layout/IssuePanel.js";
@@ -126,6 +128,11 @@ const EditorScreen: React.FC<{ store: EditorStore; onOpenPlayer: () => void; ini
     }
     const result = parseGameJson(await file.text());
     if (result.ok) {
+      // ほかの人から受け取ったファイルもあるので、表示しないリストと照らし合わせる (中身は出さない)
+      if (await isImportedGameBlocked(result.game)) {
+        setDialog({ kind: "notice", title: BLOCKED_GAME_TITLE, message: BLOCKED_GAME_MESSAGE });
+        return;
+      }
       askReplace(`「${file.name}」を読み込む`, result.game);
     } else {
       setDialog({ kind: "notice", title: "読み込めませんでした", message: result.error });

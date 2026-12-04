@@ -6,7 +6,8 @@ import { dodgeRockGame } from "../src/fixtures/dodge-rock.js";
 import { watermelonBashGame } from "../src/fixtures/watermelon-bash.js";
 import { trashSortingGame } from "../src/fixtures/trash-sorting.js";
 import { buildShareHash, compressGameToUrlSafe, encodeShareHash, parseGameFromHash } from "../src/serializer/index.js";
-import { BlocklistSchema, gameKey, isGameBlocked, loadBlocklist } from "../src/sharing/blocklist.js";
+import { BlocklistSchema, gameKey, isGameBlocked, isImportedGameBlocked, loadBlocklist } from "../src/sharing/blocklist.js";
+import { BLOCKED_GAME_MESSAGE, BLOCKED_GAME_TITLE, BlockedGameNotice } from "../src/sharing/BlockedGameNotice.js";
 import { loadSharedMode } from "../src/appMode.js";
 import { parsePlayableGame } from "../src/sharing/game-file.js";
 import { SharedGameNotice } from "../src/sharing/SharedGameNotice.js";
@@ -126,6 +127,42 @@ describe("ゲームファイルで共有 (docs/share-url-length-design.md 案C)"
       const result = parsePlayableGame(text);
       expect(result.ok).toBe(false);
       if (!result.ok) expect(result.error.length).toBeGreaterThan(0);
+    }
+  });
+});
+
+describe("全範囲のコンプライアンスレビューへの対応（2026-12-04）", () => {
+  const okResponse = (body: unknown) => (async () => new Response(JSON.stringify(body), { status: 200 })) as unknown as typeof fetch;
+
+  it("エディタの「JSONを読み込む」も、表示しないリストにあるゲームは読み込まない", async () => {
+    const key = await gameKey(dodgeRockGame);
+    const fetchFn = okResponse({ version: 1, blocked: [{ sha256: key, added: "2026-12-04" }] });
+    expect(await isImportedGameBlocked(dodgeRockGame, fetchFn)).toBe(true);
+    expect(await isImportedGameBlocked(watermelonBashGame, fetchFn)).toBe(false);
+  });
+
+  it("スキーマに通らない作りかけのゲームでも、照合で止まらずに読み込める", async () => {
+    const broken = structuredClone(watermelonBashGame);
+    broken.metadata.title = "";
+    const fetchFn = okResponse({ version: 1, blocked: [{ sha256: "0".repeat(64), added: "2026-12-04" }] });
+    expect(await isImportedGameBlocked(broken, fetchFn)).toBe(false);
+  });
+
+  it("「表示できません」の文はエディタと共有URLで同じ", () => {
+    const html = renderToString(React.createElement(BlockedGameNotice, { onOpenTsukupa: () => {} }));
+    expect(html).toContain(BLOCKED_GAME_TITLE);
+    expect(html).toContain(BLOCKED_GAME_MESSAGE);
+  });
+
+  it("サンプル3種の作者名は「ツクパ」", () => {
+    for (const game of [watermelonBashGame, trashSortingGame, dodgeRockGame]) expect(game.metadata.author).toBe("ツクパ");
+  });
+
+  it("公開されるスライドに、他社のゲーム機の名前や古い共有URLの形式だけの説明を書かない", () => {
+    for (const file of ["../slides.html", "../docs/slides.html"]) {
+      const text = readFileSync(new URL(file, import.meta.url), "utf8");
+      expect(text, file).not.toContain("ファミコン");
+      expect(text, file).not.toContain("lz-string URL共有");
     }
   });
 });

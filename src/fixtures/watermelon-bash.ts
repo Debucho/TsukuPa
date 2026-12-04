@@ -36,7 +36,7 @@ export const watermelonBashGame: GameDefinition = {
   metadata: {
     id: "game_watermelon_bash",
     title: "スイカ割りクラッシュ！",
-    author: "OreMaster",
+    author: "ツクパ",
     description: "10秒以内にスイカを10回クリックして割れ！",
     timeLimitSeconds: 10,
     backgroundColor: "#162447",

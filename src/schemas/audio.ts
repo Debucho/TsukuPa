@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 /**
- * 波形タイプ (ファミコン・sfxr音源準拠)
+ * 波形タイプ (8ビット風・sfxr風の音源)
  */
 export const WaveTypeSchema = z.enum(["square", "triangle", "noise", "sawtooth"]);
 export type WaveType = z.infer<typeof WaveTypeSchema>;
@@ -76,7 +76,7 @@ export const BgmExtraTrackSchema = z.object({
 export type BgmExtraTrack = z.infer<typeof BgmExtraTrackSchema>;
 
 /**
- * ファミコン風3トラック (＋追加トラック最大2つ) BGMスキーマ
+ * 8ビット風3トラック (＋追加トラック最大2つ) BGMスキーマ
  */
 export const BgmSchema = z.object({
   /** BGMタイトル */

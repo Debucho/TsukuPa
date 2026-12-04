@@ -51,8 +51,23 @@ export async function loadBlocklist(
   }
 }
 
-/** このゲームを表示しないか (リストが読めなければ false) */
+/**
+ * このゲームを表示しないか (リストが読めなければ false)
+ * スキーマに通らないゲーム (エディタで読み込む作りかけのファイルなど) はキーを作れないので false
+ */
 export async function isGameBlocked(game: GameDefinition, list: Set<string> | null): Promise<boolean> {
   if (!list || list.size === 0) return false;
-  return list.has(await gameKey(game));
+  try {
+    return list.has(await gameKey(game));
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * エディタのメニュー「JSONを読み込む」で開くゲームを、表示しないリストと照らし合わせる
+ * (2026-12-04 オーナー決定：全範囲レビューで見つかった抜け道をふさぐ。注意画面は出さない)
+ */
+export async function isImportedGameBlocked(game: GameDefinition, fetchFn: typeof fetch = fetch): Promise<boolean> {
+  return isGameBlocked(game, await loadBlocklist(fetchFn));
 }
