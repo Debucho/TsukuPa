@@ -150,13 +150,10 @@ export const App: React.FC<AppProps> = ({ initialGame = null, onEdit, onOpenGame
           </div>
           <div>
             <h1 className="text-base font-extrabold tracking-tight text-white flex items-center gap-2">
-              ツクパ 10秒ゲーム最小実行エンジン
-              <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-300 border border-blue-400/40">
-                v1.0.0
-              </span>
+              ツクパ（TsukuPa!）
             </h1>
             <p className="text-xs text-blue-200/70 hidden sm:block">
-              Phase 1 JSON Schema Driven 60FPS Microgame Runtime
+              10秒ゲームを作って、URLひとつで共有して遊べる
             </p>
           </div>
         </div>
