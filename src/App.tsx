@@ -1,13 +1,12 @@
 import React, { useEffect, useMemo, useState } from "react";
 import type { GameDefinition } from "./schemas/game.js";
 import { watermelonBashGame } from "./fixtures/watermelon-bash.js";
-import { trashSortingGame } from "./fixtures/trash-sorting.js";
-import { dodgeRockGame } from "./fixtures/dodge-rock.js";
 import { GameEngine } from "./runtime/engine/game-engine.js";
 import type { GameState } from "./runtime/types.js";
 import { GameCanvas } from "./runtime/components/GameCanvas.js";
 import { DebugHUD } from "./runtime/components/DebugHUD.js";
 import { ControlPanel } from "./runtime/components/ControlPanel.js";
+import { SAMPLE_GAMES, findSampleGameKey, type SampleGameKey } from "./runtime/components/sample-games.js";
 import { SlideModal } from "./runtime/components/SlideModal.js";
 import { LicenseLinks } from "./sharing/LicenseLinks.js";
 import { readPlayableGameFile } from "./sharing/game-file.js";
@@ -31,7 +30,7 @@ interface AppProps {
 export const App: React.FC<AppProps> = ({ initialGame = null, onEdit, onOpenGame }) => {
   const engine = useMemo(() => new GameEngine(), []);
 
-  const [currentGameId, setCurrentGameId] = useState<"watermelon" | "trash" | "dodge">("watermelon");
+  const [currentGameId, setCurrentGameId] = useState<SampleGameKey | null>("watermelon");
   const [currentGameDef, setCurrentGameDef] = useState<GameDefinition>(watermelonBashGame);
 
   const [gameState, setGameState] = useState<GameState>("READY");
@@ -68,8 +67,8 @@ export const App: React.FC<AppProps> = ({ initialGame = null, onEdit, onOpenGame
     });
 
     const startGame = initialGame ?? watermelonBashGame;
-    if (startGame.metadata.id.includes("trash")) setCurrentGameId("trash");
-    else if (startGame.metadata.id.includes("dodge")) setCurrentGameId("dodge");
+    // サンプルかどうかは metadata.id の完全一致で見分ける (どれとも違えば、どのボタンも選ばない)
+    setCurrentGameId(findSampleGameKey(startGame));
 
     setCurrentGameDef(startGame);
     engine.loadGame(startGame);
@@ -81,11 +80,9 @@ export const App: React.FC<AppProps> = ({ initialGame = null, onEdit, onOpenGame
   }, [engine, initialGame]);
 
   // サンプルゲーム切り替え
-  const handleSelectGame = (id: "watermelon" | "trash" | "dodge") => {
+  const handleSelectGame = (id: SampleGameKey) => {
     setCurrentGameId(id);
-    let target = watermelonBashGame;
-    if (id === "trash") target = trashSortingGame;
-    if (id === "dodge") target = dodgeRockGame;
+    const target = SAMPLE_GAMES[id];
 
     setCurrentGameDef(target);
     engine.loadGame(target);
@@ -120,6 +117,7 @@ export const App: React.FC<AppProps> = ({ initialGame = null, onEdit, onOpenGame
   const handleLoadCustomGame = (game: GameDefinition) => {
     setFileError(null);
     if (onOpenGame) return onOpenGame(game);
+    setCurrentGameId(findSampleGameKey(game));
     setCurrentGameDef(game);
     engine.loadGame(game);
     setCounters(engine.getCounters());
