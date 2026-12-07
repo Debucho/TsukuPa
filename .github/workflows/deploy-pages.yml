@@ -1,0 +1,68 @@
+# ツクパを GitHub Pages（https://debucho.github.io/TsukuPa/）に公開する
+#
+# - main に取り込まれたとき、または Actions の画面から手動で動かしたときに動く
+# - 型の検査・テスト・ビルドがすべて通ったときだけ公開する（失敗したら公開されず、前の版が残る）
+# - リポジトリが非公開の間は、何もせずに飛ばす（無料プランでは非公開のリポジトリで Pages を使えないため。2026-12-07 オーナー決定）
+# - 公開の手順は docs/publish-checklist.md の G
+# - アクションの版は GitHub の公式ドキュメント（2026-12-03 版）の記載に合わせた。上げるときは docs/compliance.md 第3章Bの表も直す
+name: GitHub Pages に公開する
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# 既定ではリポジトリを読むだけ。公開の処理にだけ書き込みの権限を渡す
+permissions:
+  contents: read
+
+# 公開は1つずつ。動いている公開は途中で止めない
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: 確認とビルド
+    if: ${{ github.event.repository.visibility == 'public' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: リポジトリを取り出す
+        uses: actions/checkout@v6
+        with:
+          # 取り出したあとに、リポジトリへのアクセス用のトークンを残さない
+          persist-credentials: false
+      - name: Node.js を用意する
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - name: 依存をインストールする
+        run: npm ci
+      - name: 型の検査
+        run: npm run typecheck
+      - name: テスト
+        run: npm test
+      - name: 本番ビルド（/TsukuPa/ の下に置く）
+        run: npm run build
+      - name: Pages の設定を読む
+        uses: actions/configure-pages@v5
+      - name: ビルドしたサイトを渡す
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist
+
+  deploy:
+    name: 公開
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: GitHub Pages に公開する
+        id: deployment
+        uses: actions/deploy-pages@v4
