@@ -78,6 +78,7 @@ public/           静的配信ファイル（licenses/: ライセンス文、blo
 scripts/          ライセンス一覧の作成、表示しないリストへの追加
 slides.html       Phase 2 説明スライド（Vite の2つ目のページ）
 LICENSE           MIT（著作権者 Debucho）
+.github/workflows/ GitHub Pages への公開（deploy-pages.yml。リポジトリが非公開の間は動かない）
 .claude/agents/   サブエージェント定義
 ```
 
