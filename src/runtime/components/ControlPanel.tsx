@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import type { GameDefinition } from "../../schemas/game.js";
 import { encodeShareHash } from "../../serializer/index.js";
 import { parsePlayableGame, readPlayableGameFile } from "../../sharing/game-file.js";
+import type { SampleGameKey } from "./sample-games.js";
 import {
   BookOpen,
   Check,
@@ -18,8 +19,9 @@ import {
 } from "lucide-react";
 
 interface ControlPanelProps {
-  currentGameId: string;
-  onSelectGame: (gameId: "watermelon" | "trash" | "dodge") => void;
+  /** 選ばれているサンプルのボタン。サンプルでないゲームを開いているときは null */
+  currentGameId: SampleGameKey | null;
+  onSelectGame: (gameId: SampleGameKey) => void;
   onReplay: () => void;
   isPaused: boolean;
   onTogglePause: () => void;
@@ -59,7 +61,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
   const [jsonError, setJsonError] = useState<string | null>(null);
 
   const sampleGames: Array<{
-    id: "watermelon" | "trash" | "dodge";
+    id: SampleGameKey;
     title: string;
     icon: string;
     desc: string;
