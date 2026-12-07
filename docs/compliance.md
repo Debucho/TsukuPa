@@ -89,7 +89,7 @@
 | actions/configure-pages | v5 | GitHub 公式 | MIT |
 | actions/upload-pages-artifact | v4 | GitHub 公式 | MIT |
 | actions/deploy-pages | v4 | GitHub 公式 | MIT |
-| Node.js（ビルドに使う） | 22 | OpenJS Foundation | MIT |
+| Node.js（ビルドに使う） | 22 | OpenJS Foundation | MIT など（同梱の部品には別のライセンスもある） |
 
 - 版は GitHub の公式ドキュメント（2026-12-03 版）の記載に合わせ、大きい版の名前で指定する（コミットの ID では固定しない。2026-12-07 オーナー決定）。各アクションの LICENSE と版の名前が実在することは 2026-12-07 に確かめた（その時点で、より新しい大きい版も出ている）。版を上げたら、この表を更新する。
 
