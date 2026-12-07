@@ -36,6 +36,8 @@ npm run build       # 本番ビルド (dist/。公開先に合わせて /TsukuPa
 npm run preview     # 本番ビルドの確認 (http://localhost:4173/TsukuPa/)
 ```
 
+`git pull` などで依存（`package.json`・`package-lock.json`）が変わったら、`npm ci` で入れ直してください。Windows では、先に `npm run dev` や `npm run preview` を止めておかないと、使用中のファイルを消せずに失敗することがあります（`EPERM`）。
+
 使っている主なもの：TypeScript、React、Vite、Tailwind CSS、Zod（ゲームのデータの決まり）、zustand と immer（エディタの編集データ）、Canvas 2D（描画）、Web Audio API（音）。
 
 ### 作りの決まり
