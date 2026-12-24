@@ -7,7 +7,7 @@
 - **名称**: 「ツクパ（TsukuPa!）」（2026-10-16 決定。旧称「メイドイン俺ライク」）。新しく書く文言・文書では旧称を使わない。リポジトリは `Debucho/TsukuPa`（2026-10-16 改名）。当初仕様書のファイル名と LocalStorage のキーは旧称のまま。
 - **目的**: 直感的なGUI（リスト型／ノード型）で誰でもオリジナルの10秒ミニゲームを作成し、URLひとつで共有・プレイできるWebプラットフォームを作る。着想元はDSソフト『メイドイン俺』。
 - **実行形態**: Webブラウザ完結型SPA。バックエンドなし、静的ホスティングで運用費0円。
-- **公開方針**: 一般公開する予定。公開のタイミングはオーナーが判断する。
+- **公開方針**: 2026-12-24 に一般公開した（https://debucho.github.io/TsukuPa/ 。リポジトリも公開）。main に取り込むと、GitHub Actions で自動で公開し直される。
 - **対象年齢**: 全年齢向け。
 - **主要ターゲット**: ミニゲーム制作者、ドット絵・レトロゲーム愛好者、ゲームプログラミングの入門者。
 
@@ -78,7 +78,7 @@ public/           静的配信ファイル（licenses/: ライセンス文、blo
 scripts/          ライセンス一覧の作成、表示しないリストへの追加
 slides.html       Phase 2 説明スライド（Vite の2つ目のページ）
 LICENSE           MIT（著作権者 Debucho）
-.github/workflows/ GitHub Pages への公開（deploy-pages.yml。リポジトリが非公開の間は動かない）
+.github/workflows/ GitHub Pages への公開（deploy-pages.yml。main に取り込むたびに動く）
 .claude/agents/   サブエージェント定義
 ```
 
