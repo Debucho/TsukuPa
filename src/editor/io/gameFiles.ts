@@ -69,3 +69,24 @@ export function downloadGameFile(game: GameDefinition): void {
   // すぐに解放すると、ブラウザがファイル名を読む前に消えて「download」という名前になることがある
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+
+/**
+ * ツクパの入口の URL (今のページの URL から「#」と「?」より後ろを除く)
+ * 公開先では https://debucho.github.io/TsukuPa/ になる
+ */
+export function siteTopUrl(pageUrl: string): string {
+  return pageUrl.replace(/[?#].*$/s, "");
+}
+
+/**
+ * ゲームファイルといっしょに送る「遊び方の文」(2026-12-24 オーナー決定)
+ * 受け取った人に届くように、作った人がコピーしてメッセージに貼る。利用者が入力した文字 (タイトルなど) は入れない
+ */
+export function buildGameFileGuideText(pageUrl: string): string {
+  return [
+    "ツクパのゲームファイルです。遊び方は次のとおりです。",
+    "1. このファイル（.json）を保存する",
+    `2. ツクパを開く ${siteTopUrl(pageUrl)}`,
+    "3. 右上の「メニュー」から「もらったゲームファイルで遊ぶ」を押して、保存したファイルを選ぶ",
+  ].join("\n");
+}

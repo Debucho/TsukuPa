@@ -15,6 +15,7 @@ interface DialogProps {
 /**
  * 確認・案内用のダイアログ (ブラウザ標準の confirm は使わない)
  * Esc で閉じ、開いた時は主ボタンにフォーカスする
+ * 低い画面でも下のボタンまで届くように、画面の高さを超える分はダイアログの中でスクロールする
  */
 export const Dialog: React.FC<DialogProps> = ({
   title,
@@ -51,7 +52,7 @@ export const Dialog: React.FC<DialogProps> = ({
         role="dialog"
         aria-modal="true"
         aria-labelledby="dialog-title"
-        className="w-full max-w-md rounded-xl border border-slate-700 bg-slate-900 p-5 shadow-2xl"
+        className="max-h-full w-full max-w-md overflow-y-auto rounded-xl border border-slate-700 bg-slate-900 p-5 shadow-2xl"
       >
         <h2 id="dialog-title" className="text-base font-extrabold text-white">
           {title}

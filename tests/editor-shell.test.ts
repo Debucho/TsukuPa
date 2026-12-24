@@ -1,11 +1,13 @@
 import { describe, it, expect } from "vitest";
+import { readFileSync } from "node:fs";
 import { watermelonBashGame } from "../src/fixtures/watermelon-bash.js";
 import { dodgeRockGame } from "../src/fixtures/dodge-rock.js";
 import { buildShareHash, compressGameToUrlSafe, encodeShareHash } from "../src/serializer/index.js";
-import { buildShareUrl, exportFileName, parseGameJson, serializeGameJson } from "../src/editor/io/gameFiles.js";
+import { buildGameFileGuideText, buildShareUrl, exportFileName, parseGameJson, serializeGameJson, siteTopUrl } from "../src/editor/io/gameFiles.js";
 import { describeIssueLocation, selectionForPath, tabForPath } from "../src/editor/issueLocation.js";
 import { isTextInputTarget, matchShortcut } from "../src/editor/shortcuts.js";
 import { loadSharedMode, resolveInitialMode } from "../src/appMode.js";
+import { parsePlayableGame } from "../src/sharing/game-file.js";
 import { createEditorStore } from "../src/editor/store/store.js";
 
 const key = (k: string, mods: Partial<{ ctrl: boolean; meta: boolean; shift: boolean; alt: boolean }> = {}) => ({
@@ -153,5 +155,63 @@ describe("取り消し・やり直しのキー操作", () => {
     expect(isTextInputTarget({ tagName: "INPUT", type: "checkbox" } as unknown as EventTarget)).toBe(false);
     expect(isTextInputTarget({ tagName: "BUTTON" } as unknown as EventTarget)).toBe(false);
     expect(isTextInputTarget(null)).toBe(false);
+  });
+});
+
+describe("ゲームファイルといっしょに送る遊び方の文 (2026-12-24)", () => {
+  const TOP = "https://debucho.github.io/TsukuPa/";
+
+  it("入口の URL つきの4行の文になる", () => {
+    expect(buildGameFileGuideText(TOP)).toBe(
+      "ツクパのゲームファイルです。遊び方は次のとおりです。\n" +
+        "1. このファイル（.json）を保存する\n" +
+        "2. ツクパを開く https://debucho.github.io/TsukuPa/\n" +
+        "3. 右上の「メニュー」から「もらったゲームファイルで遊ぶ」を押して、保存したファイルを選ぶ"
+    );
+  });
+
+  it.each([
+    ["新しい形式の共有URL", `${TOP}#g=abc-_123`],
+    ["クエリと古い形式の共有URL", `${TOP}?x=1#game=N4Ig+abc$`],
+    ["末尾が「?」だけ", `${TOP}?`],
+    ["末尾が「#」だけ", `${TOP}#`],
+    ["ハッシュの中に「?」がある", `${TOP}#g=a?b`],
+  ])("%sからは、# と ? より後ろを除いた入口の URL を書く", (_name, url) => {
+    expect(siteTopUrl(url)).toBe(TOP);
+    expect(buildGameFileGuideText(url)).toBe(buildGameFileGuideText(TOP));
+  });
+
+  it("開いている共有URLのゲームの中身 (ハッシュ) は文に入らない", async () => {
+    const url = `${TOP}${await encodeShareHash(dodgeRockGame)}`;
+    const text = buildGameFileGuideText(url);
+    expect(text).not.toContain("#g=");
+    expect(text).not.toContain(dodgeRockGame.metadata.title);
+  });
+});
+
+describe("もらったゲームファイルで遊ぶ (2026-12-24)", () => {
+  it("直すところがあるゲームは、送ってくれた人に知らせるよう案内する (エディタで開くよう勧めない)", () => {
+    const broken = structuredClone(watermelonBashGame);
+    broken.counters = [];
+    const result = parsePlayableGame(JSON.stringify(broken));
+    expect(result).toEqual({
+      ok: false,
+      error: "このファイルのゲームには直すところがあるため、遊べません。送ってくれた人に知らせてください。",
+    });
+    if (!result.ok) expect(result.error).not.toContain("エディタで開いて");
+  });
+
+  // 画面の操作は DOM がないと確かめられないので、ソースを読んで、遊ぶ道が編集中のゲームに触れないことを確かめる
+  const source = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
+
+  it("遊ぶ道は onOpenSharedGame を呼び、編集中のゲームを置き換えない", () => {
+    const body = source("../src/editor/EditorApp.tsx").match(/const handlePlayFile = async[^\n]*\n([\s\S]*?)\n {2}\};/)?.[1] ?? "";
+    expect(body).toContain("readPlayableGameFile(file)");
+    expect(body).toContain("onOpenSharedGame(result.game)");
+    expect(body).not.toMatch(/loadGame|askReplace|saveDraft|store\./);
+  });
+
+  it("受け取ったゲームは、共有URLと同じく注意画面を通る入口 (openSharedGame) に渡る", () => {
+    expect(source("../src/Root.tsx")).toContain("onOpenSharedGame={openSharedGame}");
   });
 });

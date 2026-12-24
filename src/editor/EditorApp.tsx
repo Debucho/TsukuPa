@@ -9,9 +9,9 @@ import { attachAutosave, loadDraft, type KeyValueStorage } from "./store/persist
 import type { ValidationIssue } from "./store/validation.js";
 import { EDITOR_TABS, selectionForPath, tabForPath, type EditorTab } from "./issueLocation.js";
 import { isTextInputTarget, matchShortcut } from "./shortcuts.js";
-import { buildShareUrl, downloadGameFile, parseGameJson } from "./io/gameFiles.js";
+import { buildGameFileGuideText, buildShareUrl, downloadGameFile, parseGameJson } from "./io/gameFiles.js";
 import { DISCORD_MESSAGE_LIMIT } from "../serializer/index.js";
-import { isTooLargeFile, TOO_LARGE_MESSAGE } from "../sharing/game-file.js";
+import { isTooLargeFile, readPlayableGameFile, TOO_LARGE_MESSAGE } from "../sharing/game-file.js";
 import { isImportedGameBlocked } from "../sharing/blocklist.js";
 import { BLOCKED_GAME_MESSAGE, BLOCKED_GAME_TITLE } from "../sharing/BlockedGameNotice.js";
 import { EditorHeader, type MenuAction } from "./layout/EditorHeader.js";
@@ -39,6 +39,11 @@ interface EditorAppProps {
   storage: KeyValueStorage;
   /** プレイヤー画面へ切り替える */
   onOpenPlayer: () => void;
+  /**
+   * ゲームファイルで受け取ったゲームを遊ぶ。共有URLと同じく、表示しないリストの照合と注意画面を通ってプレイヤー画面へ
+   * (編集中のゲームは変えない)
+   */
+  onOpenSharedGame: (game: GameDefinition) => void;
   /** 起動時に知らせたいこと (共有URLが読めなかった等) */
   initialNotice?: string;
 }
@@ -46,7 +51,7 @@ interface EditorAppProps {
 /**
  * エディタ画面。保存済みの編集中ゲームがあれば復元し、なければスイカ割りのサンプルから始める
  */
-export const EditorApp: React.FC<EditorAppProps> = ({ storage, onOpenPlayer, initialNotice }) => {
+export const EditorApp: React.FC<EditorAppProps> = ({ storage, onOpenPlayer, onOpenSharedGame, initialNotice }) => {
   const [store] = useState<EditorStore>(() => {
     const draft = loadDraft(storage);
     const s = createEditorStore(draft?.game ?? watermelonBashGame);
@@ -58,7 +63,7 @@ export const EditorApp: React.FC<EditorAppProps> = ({ storage, onOpenPlayer, ini
 
   return (
     <EditorStoreContext.Provider value={store}>
-      <EditorScreen store={store} onOpenPlayer={onOpenPlayer} initialNotice={initialNotice} />
+      <EditorScreen store={store} onOpenPlayer={onOpenPlayer} onOpenSharedGame={onOpenSharedGame} initialNotice={initialNotice} />
     </EditorStoreContext.Provider>
   );
 };
@@ -69,17 +74,20 @@ type PendingDialog =
   | { kind: "notice"; title: string; message: string }
   | { kind: "licenses" };
 
-const EditorScreen: React.FC<{ store: EditorStore; onOpenPlayer: () => void; initialNotice?: string }> = ({
-  store,
-  onOpenPlayer,
-  initialNotice,
-}) => {
+const EditorScreen: React.FC<{
+  store: EditorStore;
+  onOpenPlayer: () => void;
+  onOpenSharedGame: (game: GameDefinition) => void;
+  initialNotice?: string;
+}> = ({ store, onOpenPlayer, onOpenSharedGame, initialNotice }) => {
   const [tab, setTab] = useState<EditorTab>("settings");
   const [playing, setPlaying] = useState<GameDefinition | null>(null);
   const [dialog, setDialog] = useState<PendingDialog | null>(
     initialNotice ? { kind: "notice", title: "お知らせ", message: initialNotice } : null
   );
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  // 「もらったゲームファイルで遊ぶ」用 (編集用の #import-json とは別。遊ぶ道は注意画面を通る)
+  const playFileInputRef = useRef<HTMLInputElement | null>(null);
   const currentTitle = useEditorStore((s) => s.game.metadata.title);
 
   // 取り消し・やり直しのキー操作 (テストプレイ中・ダイアログ表示中は無効)
@@ -99,6 +107,9 @@ const EditorScreen: React.FC<{ store: EditorStore; onOpenPlayer: () => void; ini
 
   const handleMenu = (action: MenuAction) => {
     switch (action.type) {
+      case "playFile":
+        playFileInputRef.current?.click();
+        break;
       case "new":
         askReplace("新規作成", createEmptyGame());
         break;
@@ -137,6 +148,13 @@ const EditorScreen: React.FC<{ store: EditorStore; onOpenPlayer: () => void; ini
     } else {
       setDialog({ kind: "notice", title: "読み込めませんでした", message: result.error });
     }
+  };
+
+  /** プレイヤー画面の「ファイルから開く」と同じ読み込み。開けたら注意画面へ (loadGame は呼ばない) */
+  const handlePlayFile = async (file: File) => {
+    const result = await readPlayableGameFile(file);
+    if (result.ok) onOpenSharedGame(result.game);
+    else setDialog({ kind: "notice", title: "開けませんでした", message: result.error });
   };
 
   const handleShare = async () => {
@@ -228,6 +246,18 @@ const EditorScreen: React.FC<{ store: EditorStore; onOpenPlayer: () => void; ini
         }}
       />
 
+      <input
+        ref={playFileInputRef}
+        type="file"
+        accept=".json,application/json"
+        className="hidden"
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          e.target.value = "";
+          if (file) void handlePlayFile(file);
+        }}
+      />
+
       {playing && <PlaytestOverlay game={playing} onClose={closePlaytest} />}
 
       {dialog?.kind === "replace" && (
@@ -268,13 +298,40 @@ const EditorScreen: React.FC<{ store: EditorStore; onOpenPlayer: () => void; ini
   );
 };
 
+/**
+ * クリップボードに書く。https でない配信などで navigator.clipboard が無いときも、例外にせず失敗として返す
+ */
+function writeClipboard(text: string): Promise<void> {
+  const clipboard = typeof navigator !== "undefined" ? navigator.clipboard : undefined;
+  if (!clipboard?.writeText) return Promise.reject(new Error("clipboard is not available"));
+  try {
+    return clipboard.writeText(text);
+  } catch (e) {
+    return Promise.reject(e);
+  }
+}
+
 const ShareDialog: React.FC<{ url: string; onClose: () => void; onSaveFile: () => void }> = ({ url, onClose, onSaveFile }) => {
   const [copied, setCopied] = useState<"idle" | "done" | "failed">("idle");
   const inputRef = useRef<HTMLInputElement | null>(null);
+  // 遊び方の文のコピー (URL の［コピー］とは別に、コピー済みかどうかを持つ)
+  const [guideCopied, setGuideCopied] = useState<"idle" | "done" | "failed">("idle");
+  const guideRef = useRef<HTMLTextAreaElement | null>(null);
+  const guideText = buildGameFileGuideText(window.location.href);
+
+  useEffect(() => {
+    // 自動でコピーできなかったときは、出した欄の文を選んでおく
+    if (guideCopied === "failed") guideRef.current?.select();
+  }, [guideCopied]);
+
+  const copyGuide = () => {
+    writeClipboard(guideText)
+      .then(() => setGuideCopied("done"))
+      .catch(() => setGuideCopied("failed"));
+  };
 
   const copy = () => {
-    navigator.clipboard
-      .writeText(url)
+    writeClipboard(url)
       .then(() => setCopied("done"))
       .catch(() => {
         setCopied("failed");
@@ -309,14 +366,41 @@ const ShareDialog: React.FC<{ url: string; onClose: () => void; onSaveFile: () =
       <div className="mt-4 border-t border-slate-700 pt-3">
         <p className="text-xs font-bold text-slate-200">ゲームファイルで共有</p>
         <p className="mt-1 text-xs text-slate-400">
-          URLが長すぎて送れないときは、ゲームファイル（.json）を保存して、メッセージに添付してください。受け取った人は、ツクパのプレイヤー画面の「ファイルから開く」で遊べます。
+          URLが長すぎて送れないときは、ゲームファイル（.json）を保存して、メッセージに添付してください。遊び方の文もコピーして、いっしょに送ってください。
         </p>
-        <button
-          onClick={onSaveFile}
-          className="mt-2 rounded-md border border-slate-600 bg-slate-800 px-3 py-1.5 text-xs font-bold text-slate-100 hover:bg-slate-700"
-        >
-          ゲームファイルを保存
-        </button>
+        <div className="mt-2 flex flex-wrap gap-2">
+          <button
+            onClick={onSaveFile}
+            className="rounded-md border border-slate-600 bg-slate-800 px-3 py-1.5 text-xs font-bold text-slate-100 hover:bg-slate-700"
+          >
+            ゲームファイルを保存
+          </button>
+          <button
+            onClick={copyGuide}
+            className="rounded-md border border-slate-600 bg-slate-800 px-3 py-1.5 text-xs font-bold text-slate-100 hover:bg-slate-700"
+          >
+            {guideCopied === "done" ? "コピーしました" : "遊び方の文をコピー"}
+          </button>
+        </div>
+        {guideCopied === "failed" && (
+          <>
+            <p role="status" className="mt-2 text-xs text-slate-400">
+              自動でコピーできませんでした。下の文を選んでコピーしてください。
+            </p>
+            <label htmlFor="game-file-guide" className="sr-only">
+              遊び方の文
+            </label>
+            <textarea
+              ref={guideRef}
+              id="game-file-guide"
+              readOnly
+              rows={5}
+              value={guideText}
+              onFocus={(e) => e.currentTarget.select()}
+              className="mt-2 w-full resize-none rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-2 text-xs text-slate-200"
+            />
+          </>
+        )}
       </div>
     </Dialog>
   );

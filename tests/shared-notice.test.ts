@@ -136,7 +136,7 @@ describe("ゲームファイルで共有 (docs/share-url-length-design.md 案C)"
 describe("全範囲のコンプライアンスレビューへの対応（2026-12-04）", () => {
   const okResponse = (body: unknown) => (async () => new Response(JSON.stringify(body), { status: 200 })) as unknown as typeof fetch;
 
-  it("エディタの「JSONを読み込む」も、表示しないリストにあるゲームは読み込まない", async () => {
+  it("エディタの「JSONを読み込んで編集」も、表示しないリストにあるゲームは読み込まない", async () => {
     const key = await gameKey(dodgeRockGame);
     const fetchFn = okResponse({ version: 1, blocked: [{ sha256: key, added: "2026-12-04" }] });
     expect(await isImportedGameBlocked(dodgeRockGame, fetchFn)).toBe(true);

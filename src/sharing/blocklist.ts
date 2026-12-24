@@ -65,7 +65,7 @@ export async function isGameBlocked(game: GameDefinition, list: Set<string> | nu
 }
 
 /**
- * エディタのメニュー「JSONを読み込む」で開くゲームを、表示しないリストと照らし合わせる
+ * エディタのメニュー「JSONを読み込んで編集」で開くゲームを、表示しないリストと照らし合わせる
  * (2026-12-04 オーナー決定：全範囲レビューで見つかった抜け道をふさぐ。注意画面は出さない)
  */
 export async function isImportedGameBlocked(game: GameDefinition, fetchFn: typeof fetch = fetch): Promise<boolean> {
