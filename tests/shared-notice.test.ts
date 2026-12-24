@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
+import { basename } from "node:path";
 import React from "react";
 import { renderToString } from "react-dom/server";
 import { dodgeRockGame } from "../src/fixtures/dodge-rock.js";
@@ -12,6 +13,7 @@ import { loadSharedMode } from "../src/appMode.js";
 import { parsePlayableGame } from "../src/sharing/game-file.js";
 import { SharedGameNotice } from "../src/sharing/SharedGameNotice.js";
 import { REPORT_FORM_URL, isReportFormPlaceholder } from "../src/sharing/report.js";
+import viteConfig from "../vite.config.js";
 
 /** オーナーが決めた文面 (docs/compliance.md 既知 #6、2026-11-26)。このまま使う */
 const NOTICE_LINES = [
@@ -164,5 +166,22 @@ describe("全範囲のコンプライアンスレビューへの対応（2026-12
       expect(text, file).not.toContain("ファミコン");
       expect(text, file).not.toContain("lz-string URL共有");
     }
+  });
+});
+
+describe("検索エンジンに載せない指定 (2026-12-01 オーナー決定)", () => {
+  // ページの入口は vite.config.ts から読む。ページが増えたら自動で確かめる対象になる
+  const input = viteConfig({ command: "build", mode: "production" }).build?.rollupOptions?.input;
+  const pages = Object.values((input ?? {}) as Record<string, string>).map((path) => [basename(path), path] as const);
+
+  it("vite.config.ts からページの入口を読める", () => {
+    expect(pages.map(([file]) => file)).toEqual(expect.arrayContaining(["index.html", "slides.html"]));
+  });
+
+  it.each(pages)("%s の head に noindex, nofollow の robots の meta がある", (_file, path) => {
+    // コメントの中に書いただけのものは数えない
+    const html = readFileSync(path, "utf8").replace(/<!--[\s\S]*?-->/g, "");
+    const head = html.match(/<head[\s>][\s\S]*?<\/head>/i)?.[0] ?? "";
+    expect(head).toMatch(/<meta\s+name="robots"\s+content="noindex,\s*nofollow"\s*\/?>/i);
   });
 });
