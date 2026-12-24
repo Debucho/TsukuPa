@@ -63,13 +63,13 @@
 
 | # | やること | 誰が | 状態 |
 |---|---|---|---|
-| G1 | F1・F2 を確かめ、見つかったものを直して main に取り込む | 司令塔 | 公開の日 |
-| G2 | 公開にする前に、Settings → Secrets and variables → Actions で Secrets と Variables が空であることを確かめる。そのあとリポジトリを公開にする（Settings → General → Danger Zone → Change repository visibility → Public）。公開すると、コード・コミットの履歴・PR に加え、Actions の実行の記録も誰でも読める（ワークフローは秘密の情報を使っていない）。**G2 と G3 は続けて行い、その間は main に取り込まない**（G3 の前に取り込むと、ワークフローが動いて公開の段階で失敗し、その記録が残る） | オーナー | 公開の日 |
-| G3 | 公開の方法を GitHub Actions にする（Settings → Pages → Build and deployment → Source を「GitHub Actions」に）。あわせて Settings → Actions → General で、外部の人の fork からの PR でワークフローを動かすときに承認を求める設定になっていることと、ワークフローの既定のトークンの権限が「読み取りのみ」になっていることを確かめる（公開のワークフローは PR では動かないが、念のため） | オーナー | 公開の日 |
-| G4 | 公開の環境 `github-pages` に、main からしか公開できない決まりを付ける（Settings → Environments → github-pages → Deployment branches and tags。公式ドキュメントのおすすめ。環境は G5 で初めて動かしたときに自動で作られることもある） | オーナー | 公開の日 |
-| G5 | Actions → 「GitHub Pages に公開する」→ Run workflow（main）で手動で1回動かし、「確認とビルド」「公開」の両方が成功することを見る | オーナー（司令塔は結果を API で確かめる） | 公開の日 |
-| G6 | 公開した URL で、共有URL（`/TsukuPa/` の下で `#g=` も、これまでの `#game=` も）・`blocklist.json`・ライセンス・スライド・通報フォームが開けることと、`noindex` が入っていることを、実際の端末で確かめる（STATUS の「公開後に実機で確かめる」） | オーナー・司令塔 | 公開の日 |
-| G7 | `README.md` の「公開の準備中」を外す。About に説明と公開先の URL を入れるか決める（C3）。公開を知らせる記事などに「大きいゲームの共有URLは Discord のふつうのメッセージ（2,000文字まで）では送れないことがある。そのときはゲームファイルで共有できる」を入れたか確かめる（STATUS §4） | 司令塔・オーナー | 公開の日 |
+| G1 | F1・F2 を確かめ、見つかったものを直して main に取り込む | 司令塔 | 済（2026-12-24。PR #28） |
+| G2 | 公開にする前に、Settings → Secrets and variables → Actions で Secrets と Variables が空であることを確かめる。そのあとリポジトリを公開にする（Settings → General → Danger Zone → Change repository visibility → Public）。公開すると、コード・コミットの履歴・PR に加え、Actions の実行の記録も誰でも読める（ワークフローは秘密の情報を使っていない）。**G2 と G3 は続けて行い、その間は main に取り込まない**（G3 の前に取り込むと、ワークフローが動いて公開の段階で失敗し、その記録が残る） | オーナー | 済（2026-12-24） |
+| G3 | 公開の方法を GitHub Actions にする（Settings → Pages → Build and deployment → Source を「GitHub Actions」に）。あわせて Settings → Actions → General で、外部の人の fork からの PR でワークフローを動かすときに承認を求める設定になっていることと、ワークフローの既定のトークンの権限が「読み取りのみ」になっていることを確かめる（公開のワークフローは PR では動かないが、念のため） | オーナー | 済（2026-12-24。Actions の設定は、初めての人の PR は承認が要る・既定のトークンは読み取りのみ・Actions に PR の作成と承認をさせない、を画面で確認） |
+| G4 | 公開の環境 `github-pages` に、main からしか公開できない決まりを付ける（Settings → Environments → github-pages → Deployment branches and tags。公式ドキュメントのおすすめ。環境は G5 で初めて動かしたときに自動で作られることもある） | オーナー | 済（2026-12-24） |
+| G5 | Actions → 「GitHub Pages に公開する」→ Run workflow（main）で手動で1回動かし、「確認とビルド」「公開」の両方が成功することを見る | オーナー（司令塔は結果を API で確かめる） | 済（2026-12-24。手動の実行で「確認とビルド」「公開」とも成功したことを API で確認） |
+| G6 | 公開した URL で、共有URL（`/TsukuPa/` の下で `#g=` も、これまでの `#game=` も）・`blocklist.json`・ライセンス・スライド・通報フォームが開けることと、`noindex` が入っていることを、実際の端末で確かめる（STATUS の「公開後に実機で確かめる」） | オーナー・司令塔 | 司令塔の確認は済（2026-12-24。公開先をブラウザ（Chromium）で開き、エディタ、`#g=` と `#game=` の共有URL（注意画面 → 遊ぶ）、通報するのリンク先（Google フォーム）、スライド、`blocklist.json`、ライセンス文が開けること、すべてのページに `noindex, nofollow` があること、公開先の外への通信がないことを確かめた）。オーナーの手元の端末での確認が残っている |
+| G7 | `README.md` の「公開の準備中」を外す。About に説明と公開先の URL を入れるか決める（C3）。公開を知らせる記事などに「大きいゲームの共有URLは Discord のふつうのメッセージ（2,000文字まで）では送れないことがある。そのときはゲームファイルで共有できる」を入れたか確かめる（STATUS §4） | 司令塔・オーナー | README は済（2026-12-24）。About に説明と公開先の URL を入れる（2026-12-24 オーナー決定。オーナーが画面で入れる）。お知らせの文案は司令塔が作る |
 
 - G2 のあとは、main に取り込むたびに自動で公開し直す。表示しないリスト（`public/blocklist.json`）の更新も、PR を取り込めば公開に反映される。
 - 表示しないリストを急いで反映したいときも、型の検査・テストは省かない。検査が落ちていて公開されないときは、先にそれを直す（2026-12-07 オーナー決定）。
