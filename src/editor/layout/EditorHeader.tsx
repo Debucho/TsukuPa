@@ -11,6 +11,7 @@ import {
 import { useEditorStore } from "../store/hooks.js";
 
 export type MenuAction =
+  | { type: "playFile" }
   | { type: "new" }
   | { type: "sample"; sample: "watermelon" | "trash" | "dodge" }
   | { type: "import" }
@@ -25,11 +26,13 @@ interface EditorHeaderProps {
 }
 
 const MENU_ITEMS: { label: string; action: MenuAction; dividerBefore?: boolean }[] = [
-  { label: "新規作成", action: { type: "new" } },
+  // ゲームファイルを受け取った人が、エディタから遊べるように一番上に置く (2026-12-24 オーナー決定)
+  { label: "もらったゲームファイルで遊ぶ", action: { type: "playFile" } },
+  { label: "新規作成", action: { type: "new" }, dividerBefore: true },
   { label: "サンプルから開く：スイカ割り", action: { type: "sample", sample: "watermelon" }, dividerBefore: true },
   { label: "サンプルから開く：ゴミ分別", action: { type: "sample", sample: "trash" } },
   { label: "サンプルから開く：メテオ回避", action: { type: "sample", sample: "dodge" } },
-  { label: "JSONを読み込む", action: { type: "import" }, dividerBefore: true },
+  { label: "JSONを読み込んで編集", action: { type: "import" }, dividerBefore: true },
   { label: "JSONを書き出す", action: { type: "export" } },
   { label: "プレイヤー画面へ", action: { type: "player" }, dividerBefore: true },
   { label: "ライセンス", action: { type: "licenses" } },
@@ -51,6 +54,22 @@ export const EditorHeader: React.FC<EditorHeaderProps> = ({ onPlaytest, onShare,
 
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
+  // メニューの高さの上限 (ボタンの下から画面の下までに収め、はみ出す分は中でスクロールする)
+  const [menuMaxHeight, setMenuMaxHeight] = useState<number | undefined>(undefined);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    // ヘッダーは幅によって2〜3段になるので、CSS の固定値ではなく、ボタンの位置から測る
+    const measure = () => {
+      const rect = menuRef.current?.getBoundingClientRect();
+      if (!rect) return;
+      // 6px はボタンとメニューのすき間 (mt-1.5)、8px は画面の下との余白
+      setMenuMaxHeight(Math.max(120, window.innerHeight - rect.bottom - 6 - 8));
+    };
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [menuOpen]);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -98,12 +117,12 @@ export const EditorHeader: React.FC<EditorHeaderProps> = ({ onPlaytest, onShare,
         </span>
       </div>
 
-      <div className="ml-auto flex items-center gap-2">
+      <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
         <button
           onClick={onPlaytest}
           disabled={blocked}
           title={blocked ? `エラーが${issueCount}件あるため遊べません` : "テストプレイ"}
-          className="flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-sm font-bold text-white hover:bg-emerald-500 disabled:cursor-not-allowed disabled:bg-slate-700 disabled:text-slate-400"
+          className="flex items-center gap-1.5 whitespace-nowrap rounded-lg bg-emerald-600 px-3 py-1.5 text-sm font-bold text-white hover:bg-emerald-500 disabled:cursor-not-allowed disabled:bg-slate-700 disabled:text-slate-400"
         >
           <Play className="h-4 w-4" />
           {blocked ? `エラー${issueCount}件` : "テストプレイ"}
@@ -112,7 +131,7 @@ export const EditorHeader: React.FC<EditorHeaderProps> = ({ onPlaytest, onShare,
           onClick={onShare}
           disabled={blocked}
           title={blocked ? "エラーを直すと共有できます" : "共有URLを作る"}
-          className="flex items-center gap-1.5 rounded-lg border border-slate-600 bg-slate-800 px-3 py-1.5 text-sm font-bold text-slate-100 hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-40"
+          className="flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-600 bg-slate-800 px-3 py-1.5 text-sm font-bold text-slate-100 hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-40"
         >
           <Share2 className="h-4 w-4" />
           共有
@@ -123,16 +142,17 @@ export const EditorHeader: React.FC<EditorHeaderProps> = ({ onPlaytest, onShare,
             onClick={() => setMenuOpen((v) => !v)}
             aria-haspopup="menu"
             aria-expanded={menuOpen}
-            className="flex items-center gap-1 rounded-lg border border-slate-600 bg-slate-800 px-2.5 py-1.5 text-sm font-bold text-slate-100 hover:bg-slate-700"
+            className="flex items-center gap-1 whitespace-nowrap rounded-lg border border-slate-600 bg-slate-800 px-2.5 py-1.5 text-sm font-bold text-slate-100 hover:bg-slate-700"
           >
-            <Menu className="h-4 w-4" />
-            <ChevronDown className="h-3.5 w-3.5" />
-            <span className="sr-only">メニュー</span>
+            <Menu className="h-4 w-4 shrink-0" />
+            <span>メニュー</span>
+            <ChevronDown className="h-3.5 w-3.5 shrink-0" />
           </button>
           {menuOpen && (
             <ul
               role="menu"
-              className="absolute right-0 top-full z-40 mt-1.5 w-64 overflow-hidden rounded-lg border border-slate-700 bg-slate-900 py-1 shadow-2xl"
+              style={menuMaxHeight !== undefined ? { maxHeight: menuMaxHeight } : undefined}
+              className="absolute right-0 top-full z-40 mt-1.5 max-h-[calc(100dvh-4rem)] w-64 overflow-y-auto rounded-lg border border-slate-700 bg-slate-900 py-1 shadow-2xl"
             >
               {MENU_ITEMS.map((item) => (
                 <li key={item.label} role="none" className={item.dividerBefore ? "mt-1 border-t border-slate-800 pt-1" : ""}>

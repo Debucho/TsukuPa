@@ -31,7 +31,7 @@ export function parsePlayableGame(text: string): PlayableGameResult {
   }
   const parsed = GameDefinitionSchema.safeParse(value);
   if (!parsed.success) {
-    return { ok: false, error: "このファイルのゲームには直すところがあるため、遊べません。エディタで開いて直してください。" };
+    return { ok: false, error: "このファイルのゲームには直すところがあるため、遊べません。送ってくれた人に知らせてください。" };
   }
   return { ok: true, game: parsed.data };
 }

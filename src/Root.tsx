@@ -111,6 +111,7 @@ export const Root: React.FC = () => {
           clearHash();
           setMode({ mode: "player", game: null });
         }}
+        onOpenSharedGame={openSharedGame}
       />
     );
   }
