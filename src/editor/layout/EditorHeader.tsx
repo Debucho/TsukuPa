@@ -30,7 +30,7 @@ const MENU_ITEMS: { label: string; action: MenuAction; dividerBefore?: boolean }
   { label: "もらったゲームファイルで遊ぶ", action: { type: "playFile" } },
   { label: "新規作成", action: { type: "new" }, dividerBefore: true },
   { label: "サンプルから開く：スイカ割り", action: { type: "sample", sample: "watermelon" }, dividerBefore: true },
-  { label: "サンプルから開く：ゴミ分別", action: { type: "sample", sample: "trash" } },
+  { label: "サンプルから開く：ゴミ箱シュート", action: { type: "sample", sample: "trash" } },
   { label: "サンプルから開く：メテオ回避", action: { type: "sample", sample: "dodge" } },
   { label: "JSONを読み込んで編集", action: { type: "import" }, dividerBefore: true },
   { label: "JSONを書き出す", action: { type: "export" } },

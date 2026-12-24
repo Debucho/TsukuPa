@@ -15,6 +15,11 @@ import { LogicEvaluator, type EvaluatorContext } from "./evaluator.js";
  * ツクパの実行エンジン（10秒ゲームを動かす）
  */
 
+/** 結果メッセージが空のゲームで、クリアしたときに出す文 */
+export const DEFAULT_CLEAR_MESSAGE = "クリア！";
+/** 結果メッセージが空のゲームで、ミスしたときに出す文 */
+export const DEFAULT_FAIL_MESSAGE = "しっぱい！";
+
 /**
  * ゲーム定義のオブジェクトから、プレイ中のオブジェクトを作る
  */
@@ -416,7 +421,7 @@ export class GameEngine {
 
     this.state = status;
     this.stateTimer = 0;
-    this.resultMessage = message || (status === "CLEAR" ? "クリア！" : "しっぱい！");
+    this.resultMessage = message || (status === "CLEAR" ? DEFAULT_CLEAR_MESSAGE : DEFAULT_FAIL_MESSAGE);
 
     // ファンファーレSE再生
     if (status === "CLEAR" && this.gameDef?.rules.clearSoundId) {

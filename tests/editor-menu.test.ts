@@ -46,7 +46,7 @@ describe("エディタのメニュー (2026-12-24)", () => {
       { label: "もらったゲームファイルで遊ぶ", divider: false },
       { label: "新規作成", divider: true },
       { label: "サンプルから開く：スイカ割り", divider: true },
-      { label: "サンプルから開く：ゴミ分別", divider: false },
+      { label: "サンプルから開く：ゴミ箱シュート", divider: false },
       { label: "サンプルから開く：メテオ回避", divider: false },
       { label: "JSONを読み込んで編集", divider: true },
       { label: "JSONを書き出す", divider: false },

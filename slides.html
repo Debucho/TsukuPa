@@ -507,7 +507,7 @@
                 <ul style="padding-left:18px; margin-top:4px;">
                   <li><strong>COLLISION:</strong> 落下する岩とプレイヤーの直撃判定</li>
                   <li><strong>DROP:</strong> つかんだゴミがゴミ箱の矩形内に入った瞬間の判定</li>
-                  <li><strong>Hitbox表示:</strong> デバッグ時に赤/破線でコライダーを描画</li>
+                  <li><strong>当たり判定（くわしい人向け）:</strong> 表示を切り替えると赤/破線でコライダーを描画</li>
                 </ul>
               </div>
             </div>
@@ -569,7 +569,7 @@
               </svg>
               <div class="grid-card-body">
                 <h4>④ 動的カウンタ (Counters)</h4>
-                <p>最大16個の整数カウンタをリアルタイム管理。画面右上HUDで値の推移をリアルタイム可視化。</p>
+                <p>最大16個の整数カウンタをリアルタイム管理。「いまのようす」欄で値の推移をリアルタイム可視化。</p>
               </div>
             </div>
           </div>
@@ -642,8 +642,8 @@
     <!-- Slide 7: 操作ガイド＆デバッグ機能 (Summary & How to Use) -->
     <div class="slide" data-index="7">
       <div class="slide-inner">
-        <h2 class="slide-title">サンプル3種切り替え・リアルタイムHUD・URL共有により、即座にゲーム検証と共有を完結できる</h2>
-        <p class="slide-lead">【示唆】単なるプレイヤーにとどまらず、Phase 3のエディタ開発を見据えた強力なインスペクション・デバッグUIを完備している。</p>
+        <h2 class="slide-title">サンプル3種切り替え・「いまのようす」欄・URL共有により、即座にゲーム検証と共有を完結できる</h2>
+        <p class="slide-lead">【示唆】単なるプレイヤーにとどまらず、Phase 3のエディタ開発を見据え、「いまのようす」欄と「くわしい人向け」の道具でゲームの中を確かめられる。</p>
 
         <div class="slide-content">
           <div class="grid-2x2">
@@ -651,23 +651,23 @@
               <div style="font-size:24px; font-weight:900; color:var(--blue-vivid); flex-shrink:0;">01</div>
               <div class="grid-card-body">
                 <h4>3大サンプル即時切り替え</h4>
-                <p>スイカ割り（連打）、ゴミ分別（ドラッグ）、メテオ回避（回避）をワンクリックで切り替え実行可能。</p>
+                <p>スイカ割り（連打）、ゴミ箱シュート（ドラッグ）、メテオ回避（回避）をワンクリックで切り替え実行可能。</p>
               </div>
             </div>
 
             <div class="grid-card">
               <div style="font-size:24px; font-weight:900; color:var(--blue-vivid); flex-shrink:0;">02</div>
               <div class="grid-card-body">
-                <h4>リアルタイム デバッグHUD</h4>
-                <p>アクティブカウンタの現在値・プログレスバー、ゲームステート（READY/PLAYING/CLEAR/FAIL）を常時監視。</p>
+                <h4>「いまのようす」欄</h4>
+                <p>のこり時間、ゲームのようす（じゅんび／プレイ中／クリア！／ミス…）、カウンタの現在値・プログレスバーを常に表示。</p>
               </div>
             </div>
 
             <div class="grid-card">
               <div style="font-size:24px; font-weight:900; color:var(--blue-vivid); flex-shrink:0;">03</div>
               <div class="grid-card-body">
-                <h4>Hitbox可視化 ＆ 再生制御</h4>
-                <p>コライダー枠（AABB）の破線表示、ポーズ/再開、Replay（リスタート）、自動リプレイの切り替え。</p>
+                <h4>当たり判定（くわしい人向け） ＆ 再生制御</h4>
+                <p>コライダー枠（AABB）の破線表示、一時停止/再開、最初から、「おわったら もう一度」の切り替え。</p>
               </div>
             </div>
 
@@ -675,7 +675,7 @@
               <div style="font-size:24px; font-weight:900; color:var(--blue-vivid); flex-shrink:0;">04</div>
               <div class="grid-card-body">
                 <h4>URL共有 ＆ JSON編集</h4>
-                <p>ハッシュURL（#g=...。2026-12-03 から。それまでの #game=... も開ける）での共有と、JSONモーダルによるゲーム定義の動的編集・即時反映。</p>
+                <p>ハッシュURL（#g=...。2026-12-03 から。それまでの #game=... も開ける）での共有と、「JSONを見る・直す」の画面によるゲーム定義の動的編集・即時反映。</p>
               </div>
             </div>
           </div>
