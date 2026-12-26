@@ -102,7 +102,7 @@ describe("エラー文の日本語化", () => {
   });
 
   it("背景色の形式違いを出す", () => {
-    expect(messagesOf((g) => (g.metadata.backgroundColor = "red"))).toEqual(["背景色は #RRGGBB の形で入力してください"]);
+    expect(messagesOf((g) => (g.metadata.backgroundColor = "red"))).toEqual(["背景色は #RRGGBB か #RGB の形で入力してください"]);
   });
 
   it("オブジェクトとカウンタの項目も日本語にする", () => {
@@ -119,7 +119,7 @@ describe("エラー文の日本語化", () => {
     const messages = messagesOf((g) => {
       g.rules.timeUpRule = { type: "COUNTER_CHECK", counterId: "cnt_ghost", threshold: 1, comparison: ">=" };
     });
-    expect(messages).toEqual(["カウンタ「cnt_ghost」が見つかりません"]);
+    expect(messages).toEqual(["カウンタが見つかりません（消されたようです）。選び直してください"]);
   });
 
   it("選ぶ欄が空のときは「選んでください」と出す", () => {

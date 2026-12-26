@@ -1,6 +1,7 @@
 import React, { useRef } from "react";
 import type { GameObject } from "../../../schemas/object.js";
 import type { EditorStore } from "../../store/store.js";
+import { isHexColor } from "../../pixel/palette.js";
 import {
   clientDeltaToStage,
   dragPosition,
@@ -183,7 +184,8 @@ export const Stage: React.FC<StageProps> = ({
         onPointerCancel={endDrag}
         onKeyDown={onKeyDown}
         className="relative aspect-[16/9] w-full touch-none select-none overflow-hidden rounded-lg ring-1 ring-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
-        style={{ backgroundColor }}
+        // 正しくない背景色は CSS に渡さず、無地の暗い色にする
+        style={{ backgroundColor: isHexColor(backgroundColor, false) ? backgroundColor : "#1e293b" }}
       >
         {ordered.map((obj) => {
           const image = spriteImages.get(obj.spriteId);

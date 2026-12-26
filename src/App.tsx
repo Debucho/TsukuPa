@@ -22,12 +22,14 @@ interface AppProps {
    * (docs/share-url-length-design.md 案C)。渡さないときは、その場で読み込む
    */
   onOpenGame?: (game: GameDefinition) => void;
+  /** 確認ダイアログなどを出している間、ゲームを止める (利用者の一時停止とは別) */
+  suspended?: boolean;
 }
 
 /**
  * プレイヤー画面: サンプルや共有URLのゲームを遊ぶ
  */
-export const App: React.FC<AppProps> = ({ initialGame = null, onEdit, onOpenGame }) => {
+export const App: React.FC<AppProps> = ({ initialGame = null, onEdit, onOpenGame, suspended = false }) => {
   const engine = useMemo(() => new GameEngine(), []);
 
   const [currentGameId, setCurrentGameId] = useState<SampleGameKey | null>("watermelon");
@@ -78,6 +80,8 @@ export const App: React.FC<AppProps> = ({ initialGame = null, onEdit, onOpenGame
       engine.dispose();
     };
   }, [engine, initialGame]);
+
+  useEffect(() => engine.setSuspended(suspended), [engine, suspended]);
 
   // サンプルゲーム切り替え
   const handleSelectGame = (id: SampleGameKey) => {

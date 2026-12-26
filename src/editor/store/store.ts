@@ -10,6 +10,7 @@ import {
   type CollectionItem,
   type CollectionKey,
 } from "./collections.js";
+import { duplicateOf } from "./duplicate.js";
 import { validateGame, type ValidationIssue } from "./validation.js";
 
 /** 取り消し履歴の上限 */
@@ -57,7 +58,7 @@ export interface EditorState {
   ): void;
   /** 削除する。参照の確認は呼び出し側 (findReferences) で行う */
   removeItem(collection: CollectionKey, id: string): void;
-  /** 複製して新しいIDを返す。元が見つからなければ null */
+  /** 複製して新しいIDを返す (名前は連番、オブジェクトは少しずらす)。元が見つからなければ null */
   duplicateItem(collection: CollectionKey, id: string): string | null;
   moveItem(collection: CollectionKey, fromIndex: number, toIndex: number): void;
 
@@ -204,10 +205,7 @@ export function createEditorStore(initialGame: GameDefinition = createEmptyGame(
         const source = items.find((i) => i.id === id);
         if (!source) return null;
         const newId = generateId(collection, items.map((i) => i.id));
-        const copy = { ...structuredClone(source), id: newId };
-        if ("name" in copy && typeof copy.name === "string") {
-          copy.name = `${copy.name}のコピー`.slice(0, 30);
-        }
+        const copy = duplicateOf(collection, source, newId, items);
         commit((draft) => {
           const list = getCollection(draft as GameDefinition, collection);
           const idx = list.findIndex((i) => i.id === id);

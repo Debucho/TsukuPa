@@ -2,7 +2,7 @@ import React from "react";
 import type { Sprite } from "../../../schemas/sprite.js";
 import type { EditorStore } from "../../store/store.js";
 import { ColorField, toColorInputValue } from "../../fields/Fields.js";
-import { normalizePalette, TRANSPARENT_COLOR } from "../../pixel/palette.js";
+import { isHexColor, normalizePalette, TRANSPARENT_COLOR } from "../../pixel/palette.js";
 import { editSprite } from "./spriteActions.js";
 
 interface PaletteBarProps {
@@ -12,6 +12,12 @@ interface PaletteBarProps {
   color: number;
   onSelect: (color: number) => void;
 }
+
+/** 正しくない色の見本 (斜めの縞。入力された文字はそのまま CSS に渡さない) */
+const INVALID_COLOR_STYLE: React.CSSProperties = {
+  backgroundColor: "#1e293b",
+  backgroundImage: "repeating-linear-gradient(45deg,#f43f5e 0 3px,transparent 3px 8px)",
+};
 
 /**
  * パレット (16色)。押した色を選び、選んだ色を変えられる。色0は透明で固定
@@ -31,7 +37,7 @@ export const PaletteBar: React.FC<PaletteBarProps> = ({ store, sprite, spriteInd
             key={i}
             role="radio"
             aria-checked={i === color}
-            aria-label={i === 0 ? "色0（透明）" : `色${i}（${hex}）`}
+            aria-label={i === 0 ? "色0（透明）" : isHexColor(hex, true) ? `色${i}（${hex}）` : `色${i}（正しくない色）`}
             title={i === 0 ? "透明（消しゴムと同じ）" : hex}
             onClick={() => onSelect(i)}
             className={`aspect-square rounded-md border ${i === color ? "border-white ring-2 ring-blue-500" : "border-slate-700"}`}
@@ -44,7 +50,9 @@ export const PaletteBar: React.FC<PaletteBarProps> = ({ store, sprite, spriteInd
                     backgroundPosition: "0 0,4px 4px",
                     backgroundColor: "#1e293b",
                   }
-                : { backgroundColor: hex }
+                : isHexColor(hex, true)
+                  ? { backgroundColor: hex }
+                  : INVALID_COLOR_STYLE
             }
           />
         ))}

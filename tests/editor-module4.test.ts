@@ -203,7 +203,7 @@ describe("ドット絵: エラー文", () => {
     game.assets.sprites[0]!.palette[3] = "red";
     game.assets.sprites[0]!.name = "あ".repeat(31);
     const messages = validateGame(game).map(issueMessage);
-    expect(messages).toContain("色は #RRGGBB の形で入力してください");
+    expect(messages).toContain("色は #RRGGBB か #RGB の形で入力してください（透明度を付けた #RRGGBBAA・#RGBA も使えます）");
     expect(messages).toContain("名前は30文字以内にしてください");
   });
 });

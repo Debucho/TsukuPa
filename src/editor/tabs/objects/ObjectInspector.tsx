@@ -137,7 +137,7 @@ export const ObjectInspector: React.FC<ObjectInspectorProps> = ({
         </div>
         {sprites.length === 0 && <p className="text-xs text-slate-400">スプライトがありません。</p>}
         {!spriteKnown && object.spriteId !== "" && (
-          <p className="mt-1 text-xs text-slate-400">いまの設定：{object.spriteId}</p>
+          <p className="mt-1 text-xs text-slate-400">いまの設定：（見つかりません）</p>
         )}
         <FieldErrors issues={spriteIssues} />
       </div>

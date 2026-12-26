@@ -254,6 +254,9 @@ export class LogicEvaluator {
               LogicEvaluator.wrapAround(obj);
             }
           } else if (movement.moveType === "HOMING") {
+            // マウスがステージに入るまでは追いかけない (外の位置は端に丸められ、端へ飛んでしまうため)
+            if (movement.targetId === "MOUSE" && ctx.input.pointerEntered === false) break;
+
             let targetX = ctx.input.x;
             let targetY = ctx.input.y;
 

@@ -133,7 +133,7 @@ export const Root: React.FC = () => {
 
   return (
     <>
-      <App initialGame={mode.game} onEdit={handleEdit} onOpenGame={openSharedGame} />
+      <App initialGame={mode.game} onEdit={handleEdit} onOpenGame={openSharedGame} suspended={pendingEdit !== null} />
       {pendingEdit && (
         <Dialog
           title="このゲームを編集"

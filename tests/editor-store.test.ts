@@ -58,7 +58,7 @@ describe("編集データ管理: 基本操作", () => {
 
     const copy = store.getState().duplicateItem("objects", obj);
     expect(copy).not.toBeNull();
-    expect(store.getState().game.objects.map((o) => o.name)).toEqual(["プレイヤー", "プレイヤーのコピー"]);
+    expect(store.getState().game.objects.map((o) => o.name)).toEqual(["プレイヤー", "プレイヤー 2"]);
 
     store.getState().moveItem("objects", 1, 0);
     expect(store.getState().game.objects[0]?.id).toBe(copy);

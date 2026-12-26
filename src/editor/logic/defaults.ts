@@ -37,6 +37,23 @@ export function firstCounterId(game: GameDefinition): string {
 }
 
 /**
+ * カウンタの目標値の既定値。基本は10で、そのカウンタの最小値〜最大値に収める (選んだ直後にエラーにならないように)
+ * カウンタがない・最小値と最大値が逆のときは10のまま
+ */
+export function defaultTargetValue(game: GameDefinition, counterId: string): number {
+  const counter = game.counters.find((c) => c.id === counterId);
+  if (!counter || !(counter.min <= counter.max)) return DEFAULT_TARGET_VALUE;
+  return Math.max(counter.min, Math.min(counter.max, DEFAULT_TARGET_VALUE));
+}
+
+/** オブジェクトのスプライトのコマ数 (オブジェクトかスプライトが見つからなければ null) */
+export function frameCountOf(game: GameDefinition, objectId: string): number | null {
+  const obj = game.objects.find((o) => o.id === objectId);
+  const sprite = obj && game.assets.sprites.find((s) => s.id === obj.spriteId);
+  return sprite ? sprite.frames.length : null;
+}
+
+/**
  * きっかけの既定値。target は対象オブジェクト (相手・落とす先を選ぶのに使う)
  */
 export function createTrigger(type: TriggerType, game: GameDefinition, target: string | null): Trigger {
@@ -44,8 +61,10 @@ export function createTrigger(type: TriggerType, game: GameDefinition, target: s
     case "DROP":
     case "COLLISION":
       return { type, withObjectId: otherObjectId(game, target) };
-    case "COUNTER_REACHED":
-      return { type, counterId: firstCounterId(game), targetValue: DEFAULT_TARGET_VALUE };
+    case "COUNTER_REACHED": {
+      const counterId = firstCounterId(game);
+      return { type, counterId, targetValue: defaultTargetValue(game, counterId) };
+    }
     default:
       return { type };
   }
@@ -105,7 +124,8 @@ export function createAction(type: ActionType, game: GameDefinition, objectId: s
     case "SET_VISIBILITY":
       return { type, targetObjectId: obj, visible: false };
     case "CHANGE_ANIMATION":
-      return { type, targetObjectId: obj, frameIndex: 1 };
+      // ふつうは2コマ目。1コマしかないスプライトなら1コマ目 (追加した直後にエラーにならないように)
+      return { type, targetObjectId: obj, frameIndex: frameCountOf(game, obj) === 1 ? 0 : 1 };
     case "PLAY_ANIMATION":
       return { type, targetObjectId: obj };
     case "CHANGE_SCALE":

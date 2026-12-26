@@ -383,10 +383,10 @@ export const FieldGroup: React.FC<{ title: string; children: React.ReactNode; fo
 
 /**
  * 選択中の値が一覧にないときも、その値を選択肢に残してエラーが見えるようにする
- * 空欄 (未選択) なら「選んでください」、それ以外 (参照切れ) なら「見つかりません」と出す
+ * 空欄 (未選択) なら「選んでください」、それ以外 (参照切れ) なら「見つかりません」と出す (内部のIDは出さない)
  */
 export function withMissing(options: { value: string; label: string }[], value: string | undefined) {
   if (value === undefined || options.some((o) => o.value === value)) return options;
-  const label = value === "" ? "選んでください" : `（見つかりません：${value}）`;
+  const label = value === "" ? "選んでください" : "（見つかりません）";
   return [{ value, label }, ...options];
 }

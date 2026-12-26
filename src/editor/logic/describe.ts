@@ -80,24 +80,22 @@ export const DEFAULT_CLEAR_MESSAGE = "クリア！";
 export const DEFAULT_FAIL_MESSAGE = "しっぱい！";
 
 const UNSET = "（未選択）";
-
-function missing(id: string): string {
-  return `${id}（見つかりません）`;
-}
+/** 参照先が消されているとき (内部のIDは出さない) */
+const MISSING = "（見つかりません）";
 
 export function objectName(game: GameDefinition, id: string | null): string {
   if (!id) return UNSET;
-  return game.objects.find((o) => o.id === id)?.name ?? missing(id);
+  return game.objects.find((o) => o.id === id)?.name ?? MISSING;
 }
 
 export function counterName(game: GameDefinition, id: string): string {
   if (!id) return UNSET;
-  return game.counters.find((c) => c.id === id)?.label ?? missing(id);
+  return game.counters.find((c) => c.id === id)?.label ?? MISSING;
 }
 
 export function soundName(game: GameDefinition, id: string): string {
   if (!id) return UNSET;
-  return game.assets.soundEffects.find((s) => s.id === id)?.name ?? missing(id);
+  return game.assets.soundEffects.find((s) => s.id === id)?.name ?? MISSING;
 }
 
 /** 角度 → 向きの言葉 (4方向以外は「○度の向き」) */

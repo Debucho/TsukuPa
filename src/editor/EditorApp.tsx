@@ -5,7 +5,7 @@ import { trashSortingGame } from "../fixtures/trash-sorting.js";
 import { dodgeRockGame } from "../fixtures/dodge-rock.js";
 import { createEditorStore, createEmptyGame, type EditorStore } from "./store/store.js";
 import { EditorStoreContext, useEditorStore } from "./store/hooks.js";
-import { attachAutosave, loadDraft, type KeyValueStorage } from "./store/persistence.js";
+import { attachAutosave, AUTOSAVE_KEY, loadDraft, type Autosave, type KeyValueStorage } from "./store/persistence.js";
 import type { ValidationIssue } from "./store/validation.js";
 import { EDITOR_TABS, selectionForPath, tabForPath, type EditorTab } from "./issueLocation.js";
 import { isTextInputTarget, matchShortcut } from "./shortcuts.js";
@@ -24,7 +24,7 @@ import { SpritesTab } from "./tabs/sprites/SpritesTab.js";
 import { TabErrorBoundary } from "./layout/TabErrorBoundary.js";
 import { SoundEffectsTab } from "./tabs/sound/SoundEffectsTab.js";
 import { BgmTab } from "./tabs/sound/BgmTab.js";
-import { Dialog } from "./layout/Dialog.js";
+import { Dialog, DialogsHiddenContext } from "./layout/Dialog.js";
 import { PlaytestOverlay } from "./playtest/PlaytestOverlay.js";
 import { FieldHint } from "./fields/Fields.js";
 import { SHARE_DIALOG_NOTICE } from "./fields/notices.js";
@@ -59,11 +59,46 @@ export const EditorApp: React.FC<EditorAppProps> = ({ storage, onOpenPlayer, onO
     return s;
   });
 
-  useEffect(() => attachAutosave(store, storage), [store, storage]);
+  // 別のタブで保存データが変わったとき、どちらの内容を使うか選んでもらう (その間は自動保存を止める)
+  const [conflict, setConflict] = useState(false);
+  const autosaveRef = useRef<Autosave | null>(null);
+
+  useEffect(() => {
+    const autosave = attachAutosave(store, storage, undefined, { onConflict: () => setConflict(true) });
+    autosaveRef.current = autosave;
+    // ほかのタブが保存したら、このタブが書く前でも早めに知らせる
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === AUTOSAVE_KEY) autosave.checkConflict();
+    };
+    window.addEventListener("storage", onStorage);
+    return () => {
+      window.removeEventListener("storage", onStorage);
+      autosave();
+      autosaveRef.current = null;
+    };
+  }, [store, storage]);
+
+  const resolveConflict = useCallback((choice: "loadLatest" | "keepMine"): boolean => {
+    const autosave = autosaveRef.current;
+    if (!autosave) return false;
+    const ok = autosave[choice]();
+    // 最新の内容を読めなかったときは、選び直せるようにダイアログを残す
+    if (ok || choice === "keepMine") setConflict(false);
+    return ok;
+  }, []);
 
   return (
     <EditorStoreContext.Provider value={store}>
-      <EditorScreen store={store} onOpenPlayer={onOpenPlayer} onOpenSharedGame={onOpenSharedGame} initialNotice={initialNotice} />
+      <DialogsHiddenContext.Provider value={conflict}>
+        <EditorScreen
+          store={store}
+          onOpenPlayer={onOpenPlayer}
+          onOpenSharedGame={onOpenSharedGame}
+          initialNotice={initialNotice}
+          conflict={conflict}
+          onResolveConflict={resolveConflict}
+        />
+      </DialogsHiddenContext.Provider>
     </EditorStoreContext.Provider>
   );
 };
@@ -79,7 +114,11 @@ const EditorScreen: React.FC<{
   onOpenPlayer: () => void;
   onOpenSharedGame: (game: GameDefinition) => void;
   initialNotice?: string;
-}> = ({ store, onOpenPlayer, onOpenSharedGame, initialNotice }) => {
+  /** 別のタブの保存と衝突していて、どちらを使うか選んでもらう */
+  conflict: boolean;
+  /** 選んだほうで解決する。読み込み・保存ができなければ false */
+  onResolveConflict: (choice: "loadLatest" | "keepMine") => boolean;
+}> = ({ store, onOpenPlayer, onOpenSharedGame, initialNotice, conflict, onResolveConflict }) => {
   const [tab, setTab] = useState<EditorTab>("settings");
   const [playing, setPlaying] = useState<GameDefinition | null>(null);
   const [dialog, setDialog] = useState<PendingDialog | null>(
@@ -88,12 +127,14 @@ const EditorScreen: React.FC<{
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   // 「もらったゲームファイルで遊ぶ」用 (編集用の #import-json とは別。遊ぶ道は注意画面を通る)
   const playFileInputRef = useRef<HTMLInputElement | null>(null);
+  // 最新の内容を読み込むたびに増やし、前の内容に対するタブの中の状態 (削除の確認など) を捨てる
+  const [loadCount, setLoadCount] = useState(0);
   const currentTitle = useEditorStore((s) => s.game.metadata.title);
 
   // 取り消し・やり直しのキー操作 (テストプレイ中・ダイアログ表示中は無効)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (playing || dialog) return;
+      if (playing || dialog || conflict) return;
       const shortcut = matchShortcut(e, isTextInputTarget(e.target));
       if (!shortcut) return;
       e.preventDefault();
@@ -101,7 +142,7 @@ const EditorScreen: React.FC<{
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [store, playing, dialog]);
+  }, [store, playing, dialog, conflict]);
 
   const askReplace = (title: string, game: GameDefinition) => setDialog({ kind: "replace", title, game });
 
@@ -177,7 +218,7 @@ const EditorScreen: React.FC<{
 
   return (
     <div className="flex min-h-screen flex-col bg-[#0b0e14] text-slate-100">
-      <EditorHeader onPlaytest={handlePlaytest} onShare={handleShare} onMenu={handleMenu} />
+      <EditorHeader onPlaytest={handlePlaytest} onShare={handleShare} onMenu={handleMenu} saveStopped={conflict} />
 
       <div className="mx-auto grid w-full max-w-[1440px] flex-1 grid-cols-1 content-start gap-4 lg:content-stretch p-4 md:grid-cols-[176px_minmax(0,1fr)] lg:grid-cols-[176px_minmax(0,1fr)_300px] md:p-6">
         <nav aria-label="編集する項目">
@@ -201,7 +242,7 @@ const EditorScreen: React.FC<{
         </nav>
 
         <main className="min-w-0 rounded-xl border border-slate-800 bg-slate-900/60 p-5">
-          <TabErrorBoundary key={tab}>
+          <TabErrorBoundary key={`${tab}:${loadCount}`}>
             {tab === "settings" ? (
               <SettingsTab />
             ) : tab === "objects" ? (
@@ -294,7 +335,58 @@ const EditorScreen: React.FC<{
           <p>{dialog.message}</p>
         </Dialog>
       )}
+
+      {conflict && (
+        <ConflictDialog
+          onLoadLatest={() => {
+            if (!onResolveConflict("loadLatest")) return false;
+            setLoadCount((n) => n + 1);
+            setPlaying(null);
+            // 共有URLは前の内容のものなので閉じる
+            setDialog((d) => (d?.kind === "share" ? null : d));
+            return true;
+          }}
+          onKeepMine={() => {
+            if (onResolveConflict("keepMine")) return;
+            setDialog({
+              kind: "notice",
+              title: "保存できませんでした",
+              message: "このタブの内容を保存できませんでした。残しておくには、メニューの「JSONを書き出す」で保存してください。",
+            });
+          }}
+        />
+      )}
     </div>
+  );
+};
+
+/**
+ * 別のタブで編集されたときに、どちらの内容を使うか選んでもらう (2026-12-26 オーナー決定)
+ * どちらかを選ぶまで閉じない
+ */
+const ConflictDialog: React.FC<{ onLoadLatest: () => boolean; onKeepMine: () => void }> = ({ onLoadLatest, onKeepMine }) => {
+  const [loadFailed, setLoadFailed] = useState(false);
+  return (
+    <Dialog
+      title="別のタブで編集されました"
+      dismissible={false}
+      confirmLabel="最新の内容を読み込む"
+      onConfirm={() => {
+        if (!onLoadLatest()) setLoadFailed(true);
+      }}
+      cancelLabel="このタブの内容で続ける"
+      onCancel={onKeepMine}
+    >
+      <p>
+        別のタブで保存された内容を上書きしないように、このタブの自動保存を止めています。どちらの内容で続けるか選んでください。
+      </p>
+      <p className="mt-2 font-bold text-amber-300">選ばなかったほうの内容は残りません。</p>
+      {loadFailed && (
+        <p role="alert" className="mt-2 font-bold text-rose-400">
+          最新の内容を読み込めませんでした。もう一度試すか、「このタブの内容で続ける」を選んでください。
+        </p>
+      )}
+    </Dialog>
   );
 };
 

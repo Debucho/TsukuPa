@@ -55,7 +55,7 @@ describe("ロジック: 日本語の文での表示", () => {
     );
     expect(describeTrigger({ type: "TICK" }, null, game)).toBe("ずっと（毎フレーム）");
     expect(describeTrigger({ type: "COLLISION", withObjectId: "obj_ghost" }, "obj_watermelon", game)).toBe(
-      "Watermelonがobj_ghost（見つかりません）にぶつかったとき"
+      "Watermelonが（見つかりません）にぶつかったとき"
     );
     expect(describeTrigger({ type: "MOUSE_DOWN" }, "", game)).toBe("（未選択）をクリックしたとき");
   });
@@ -84,7 +84,7 @@ describe("ロジック: 日本語の文での表示", () => {
     expect(describeAction({ type: "CHANGE_ANIMATION", targetObjectId: "obj_watermelon", frameIndex: 0 }, game)).toBe("Watermelonを1コマ目で止める");
     expect(describeAction({ type: "GAME_CLEAR" }, game)).toBe("クリアにする（「クリア！」）");
     expect(describeAction({ type: "GAME_FAIL", message: "あたった！" }, game)).toBe("ミスにする（「あたった！」）");
-    expect(describeAction({ type: "PLAY_SE", soundId: "se_none" }, game)).toBe("効果音「se_none（見つかりません）」を鳴らす");
+    expect(describeAction({ type: "PLAY_SE", soundId: "se_none" }, game)).toBe("効果音「（見つかりません）」を鳴らす");
   });
 
   it("4方向以外の向きは角度で表す", () => {

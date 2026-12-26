@@ -23,6 +23,8 @@ interface EditorHeaderProps {
   onPlaytest: () => void;
   onShare: () => void;
   onMenu: (action: MenuAction) => void;
+  /** 自動保存を止めている (別のタブと衝突している) */
+  saveStopped?: boolean;
 }
 
 const MENU_ITEMS: { label: string; action: MenuAction; dividerBefore?: boolean }[] = [
@@ -43,7 +45,7 @@ function formatTime(ms: number): string {
   return [d.getHours(), d.getMinutes(), d.getSeconds()].map((n) => String(n).padStart(2, "0")).join(":");
 }
 
-export const EditorHeader: React.FC<EditorHeaderProps> = ({ onPlaytest, onShare, onMenu }) => {
+export const EditorHeader: React.FC<EditorHeaderProps> = ({ onPlaytest, onShare, onMenu, saveStopped = false }) => {
   const title = useEditorStore((s) => s.game.metadata.title);
   const canUndo = useEditorStore((s) => s.past.length > 0);
   const canRedo = useEditorStore((s) => s.future.length > 0);
@@ -113,7 +115,7 @@ export const EditorHeader: React.FC<EditorHeaderProps> = ({ onPlaytest, onShare,
           <Redo2 className="h-4 w-4" />
         </button>
         <span className="ml-1 text-[11px] tabular-nums text-blue-200/70" aria-live="polite">
-          {savedAt ? `保存済み ${formatTime(savedAt)}` : "未保存"}
+          {saveStopped ? "自動保存を停止中" : savedAt ? `保存済み ${formatTime(savedAt)}` : "未保存"}
         </span>
       </div>
 

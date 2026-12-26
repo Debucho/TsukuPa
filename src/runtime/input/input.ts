@@ -32,6 +32,7 @@ export class InputDispatcher {
     draggedObjectId: null,
     dragOffsetX: 0,
     dragOffsetY: 0,
+    pointerEntered: false,
   };
 
   private boundCanvas: HTMLCanvasElement | null = null;
@@ -39,6 +40,8 @@ export class InputDispatcher {
   private pendingPointerY: number = 135;
   private pendingDown: boolean = false;
   private pendingUp: boolean = false;
+  /** いまポインタが Canvas の中にあるか (動くたびに更新する) */
+  private pointerInside: boolean = false;
 
   constructor() {
     this.handlePointerDown = this.handlePointerDown.bind(this);
@@ -91,6 +94,33 @@ export class InputDispatcher {
 
     this.pendingPointerX = logical.x;
     this.pendingPointerY = logical.y;
+
+    // 座標は端に丸めるので、中にあるかどうかは丸める前の位置で調べる
+    this.pointerInside =
+      e.clientX >= rect.left &&
+      e.clientX <= rect.left + rect.width &&
+      e.clientY >= rect.top &&
+      e.clientY <= rect.top + rect.height;
+    if (this.pointerInside) this.state.pointerEntered = true;
+  }
+
+  /**
+   * ゲームを始める (やり直す) ときに、「ポインタがステージに入ったか」をいまの位置で決め直す
+   */
+  public resetPointerEntered(): void {
+    this.state.pointerEntered = this.pointerInside;
+  }
+
+  /**
+   * まだ反映していないボタンの上げ下げを捨てる (ゲームを止めている間に、ほかの画面で押した分)
+   */
+  public discardPendingButtons(objects: RuntimeGameObject[]): void {
+    if (this.pendingUp) {
+      this.state.isDown = false;
+      this.cancelDrag(objects);
+    }
+    this.pendingDown = false;
+    this.pendingUp = false;
   }
 
   /**
