@@ -120,12 +120,23 @@ export function issueMessage(issue: ValidationIssue): string {
     const ref = REF_LABELS[String(params.refType)] ?? "参照先";
     // 空欄 (まだ選んでいない) のときは「選んでください」
     if (String(params.id) === "") return `${label ?? ref}を選んでください`;
-    return `${ref}「${String(params.id)}」が見つかりません`;
+    // 内部のIDは作る人には分からないので出さない (2026-12-26)
+    return `${ref}が見つかりません（消されたようです）。選び直してください`;
   }
 
   // スキーマの refine で項目を決め打ちしているもの
   if (issue.code === "custom") {
     if (params && params.kind === "resultAction") return "「クリアしたとき」「ミスしたとき」では使えない動作です。ほかの動作に変えてください";
+    // ここから3つはエディタだけの検査 (store/editorChecks.ts)
+    if (params && params.kind === "blankText") return `${label ?? "文字"}を入力してください`;
+    if (params && params.kind === "counterRange") {
+      const name = String(params.counterLabel).trim();
+      return `目標値は、カウンタ${name ? `「${name}」` : ""}の最小値${params.min}から最大値${params.max}までの間にしてください`;
+    }
+    if (params && params.kind === "frameRange") {
+      const count = Number(params.frameCount);
+      return `このスプライトは${count}コマしかありません。${count === 1 ? "1コマ目" : `1〜${count}コマ目`}を選んでください`;
+    }
     if (key === "counters.*.min") return "最小値は最大値以下にしてください";
     if (key === "counters.*.initialValue") return "初期値は最小値から最大値までの間にしてください";
     if (key.endsWith(".id")) return "同じIDがほかにもあります";
@@ -163,8 +174,8 @@ export function issueMessage(issue: ValidationIssue): string {
       if (issue.expected === "number") return `${label}は数値で入力してください`;
       break;
     case "invalid_string":
-      if (key === "metadata.backgroundColor") return "背景色は #RRGGBB の形で入力してください";
-      if (key === "assets.sprites.*.palette.*") return "色は #RRGGBB の形で入力してください";
+      if (key === "metadata.backgroundColor") return "背景色は #RRGGBB か #RGB の形で入力してください";
+      if (key === "assets.sprites.*.palette.*") return "色は #RRGGBB か #RGB の形で入力してください（透明度を付けた #RRGGBBAA・#RGBA も使えます）";
       if (key.endsWith(".id")) return "IDに使えるのは英数字・_・- だけです";
       return `${label}の形式が正しくありません`;
   }

@@ -9,6 +9,7 @@ import {
   CONTINUOUS_TRIGGERS,
   createAction,
   createMovement,
+  frameCountOf,
   type ActionType,
   type Movement,
   type MoveType,
@@ -24,6 +25,9 @@ import {
 import { editEvent, moveAction, removeAction } from "./eventActions.js";
 import { CounterSelectField, ObjectSelectField } from "./ObjectSelectField.js";
 import { soundOptions } from "./options.js";
+import { MAX_FRAMES } from "../sprites/spriteActions.js";
+
+export { frameCountOf };
 
 /** 移動がイベントの起きたフレームだけになるときの補助文 */
 export const MOVE_ONCE_HINT =
@@ -153,7 +157,7 @@ export const ActionEditor: React.FC<ActionEditorProps> = ({ store, game, event, 
                 label="コマ"
                 value={String(action.frameIndex)}
                 path={[...base, "frameIndex"]}
-                options={[0, 1, 2, 3].map((i) => ({ value: String(i), label: `${i + 1}コマ目` }))}
+                options={frameOptions(game, action.targetObjectId, action.frameIndex)}
                 onChange={(v) => update((cur) => ({ ...cur, frameIndex: Number(v) }) as Action)}
               />
             </>
@@ -250,14 +254,6 @@ export const ActionEditor: React.FC<ActionEditorProps> = ({ store, game, event, 
       </div>
 
       <p className="pl-7 text-xs text-sky-200/80">{describeAction(action, game)}</p>
-      {action.type === "CHANGE_ANIMATION" && (() => {
-        const frames = frameCountOf(game, action.targetObjectId);
-        return frames !== null && action.frameIndex >= frames ? (
-          <div className="pl-7">
-            <FieldHint>{`このスプライトは${frames}コマしかありません。1コマ目が表示されます。`}</FieldHint>
-          </div>
-        ) : null;
-      })()}
       {action.type === "MOVE" && !CONTINUOUS_TRIGGERS.has(event.trigger.type) && (
         <div className="pl-7">
           <FieldHint>{MOVE_ONCE_HINT}</FieldHint>
@@ -267,11 +263,17 @@ export const ActionEditor: React.FC<ActionEditorProps> = ({ store, game, event, 
   );
 };
 
-/** オブジェクトのスプライトのコマ数 (オブジェクトかスプライトが見つからなければ null) */
-export function frameCountOf(game: GameDefinition, objectId: string): number | null {
-  const obj = game.objects.find((o) => o.id === objectId);
-  const sprite = obj && game.assets.sprites.find((s) => s.id === obj.spriteId);
-  return sprite ? sprite.frames.length : null;
+/**
+ * コマの選択肢。対象のスプライトにあるコマだけを出す (スプライトが分からなければ上限の4コマまで)
+ * いまの値がその中になければ、エラーの元が見えるように残す
+ */
+export function frameOptions(game: GameDefinition, objectId: string, current: number): { value: string; label: string }[] {
+  const count = Math.min(frameCountOf(game, objectId) || MAX_FRAMES, MAX_FRAMES);
+  const options = Array.from({ length: count }, (_, i) => ({ value: String(i), label: `${i + 1}コマ目` }));
+  if (!options.some((o) => o.value === String(current))) {
+    options.push({ value: String(current), label: `${current + 1}コマ目（ありません）` });
+  }
+  return options;
 }
 
 interface MovementFieldsProps {

@@ -1,6 +1,7 @@
 import React, { useContext, useId } from "react";
 import type { TimeUpRule } from "../../../schemas/rules.js";
 import { EditorStoreContext, useEditorStore } from "../../store/hooks.js";
+import { defaultTargetValue, firstCounterId } from "../../logic/defaults.js";
 import { CounterSelectField } from "../logic/ObjectSelectField.js";
 import {
   ColorField,
@@ -51,9 +52,10 @@ export const SettingsTab: React.FC = () => {
 
   const setTimeUpType = (type: TimeUpRule["type"]) => {
     if (type === rules.timeUpRule.type) return;
+    const counterId = firstCounterId(game);
     const next: TimeUpRule =
       type === "COUNTER_CHECK"
-        ? { type, counterId: counters[0]?.id ?? "", comparison: ">=", threshold: 10 }
+        ? { type, counterId, comparison: ">=", threshold: defaultTargetValue(game, counterId) }
         : { type };
     updateRules({ timeUpRule: next });
   };

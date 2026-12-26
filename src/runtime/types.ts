@@ -45,6 +45,11 @@ export interface InputState {
   draggedObjectId: string | null;
   dragOffsetX: number;
   dragOffsetY: number;
+  /**
+   * ゲームが始まってから、ポインタが一度でもステージに入ったか (始まったときに中にあれば最初から true)
+   * false の間は「マウスを追いかける」動きをしない。省略したときは入ったものとして扱う
+   */
+  pointerEntered?: boolean;
 }
 
 /**

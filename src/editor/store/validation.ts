@@ -1,4 +1,5 @@
 import { GameDefinitionSchema, type GameDefinition } from "../../schemas/game.js";
+import { checkForEditor } from "./editorChecks.js";
 
 /**
  * 入力チェックの指摘1件
@@ -23,10 +24,17 @@ export interface ValidationIssue {
 }
 
 /**
- * ゲームデータ全体をスキーマで検査し、指摘の一覧を返す (問題なしなら空配列)
+ * ゲームデータ全体をスキーマとエディタだけの検査 (editorChecks.ts) で調べ、指摘の一覧を返す (問題なしなら空配列)
  * 編集途中のデータも扱うため、例外は投げない
  */
 export function validateGame(game: GameDefinition): ValidationIssue[] {
+  const schemaIssues = checkSchema(game);
+  // 同じ欄にスキーマの指摘があれば、そちらだけを出す
+  const reported = new Set(schemaIssues.map((issue) => JSON.stringify(issue.path)));
+  return [...schemaIssues, ...checkForEditor(game).filter((issue) => !reported.has(JSON.stringify(issue.path)))];
+}
+
+function checkSchema(game: GameDefinition): ValidationIssue[] {
   const result = GameDefinitionSchema.safeParse(game);
   if (result.success) return [];
   return result.error.issues.map((issue) => {

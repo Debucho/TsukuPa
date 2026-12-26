@@ -126,16 +126,7 @@ export const dodgeRockGame: GameDefinition = {
       },
     },
   },
-  counters: [
-    {
-      id: "cnt_time_survived",
-      label: "生存タイム",
-      initialValue: 0,
-      min: 0,
-      max: 10,
-      visible: true,
-    },
-  ],
+  counters: [],
   objects: [
     {
       id: "obj_player",

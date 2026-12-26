@@ -16,6 +16,15 @@ export const DEFAULT_SPRITE_PALETTE: readonly string[] = [
 ];
 
 /**
+ * スキーマが受け付ける色の形か (#RGB・#RRGGBB。alpha が true なら透明度付きの #RGBA・#RRGGBBAA も)
+ * 「red」などの不正な値を、見本の色として CSS に渡さないために使う
+ */
+export function isHexColor(value: unknown, alpha: boolean): value is string {
+  if (typeof value !== "string") return false;
+  return (alpha ? /^#([0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/ : /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/).test(value);
+}
+
+/**
  * パレットを16色にそろえる (docs/editor/module4-design.md §4 ②③)
  * 色0は透明にし、いまある色 (1〜15) は変えず、足りない分だけ既定の色で埋める
  */

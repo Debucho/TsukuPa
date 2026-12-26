@@ -74,6 +74,9 @@ export class GameEngine {
     autoReplay: true,
   };
 
+  /** 確認ダイアログなどのために画面側が止めているか (利用者の一時停止とは別に持つ) */
+  private suspended: boolean = false;
+
   // ループ制御
   private animFrameId: number | null = null;
   private lastTimestamp: number = 0;
@@ -153,6 +156,7 @@ export class GameEngine {
     this.isFirstGameStartFrame = true;
     this.counterReachedState.clear();
     this.input.cancelDrag([]);
+    this.input.resetPointerEntered();
 
     this.notifyState();
     this.notifyCounters();
@@ -208,6 +212,17 @@ export class GameEngine {
 
   public isPaused(): boolean {
     return this.debug.isPaused;
+  }
+
+  /**
+   * 確認ダイアログなどを出している間だけゲームを止める。利用者の一時停止の状態は変えない
+   */
+  public setSuspended(suspended: boolean): void {
+    if (this.suspended && !suspended) {
+      // ダイアログのボタンを押した分が、ゲームの操作にならないようにする
+      this.input.discardPendingButtons(Array.from(this.objects.values()));
+    }
+    this.suspended = suspended;
   }
 
   public toggleHitboxes(): boolean {
@@ -270,7 +285,7 @@ export class GameEngine {
     // 極端なラグ跳躍を防ぐクランプ (最大 0.1秒)
     const delta = Math.min(rawDelta, 0.1);
 
-    if (!this.debug.isPaused) {
+    if (!this.debug.isPaused && !this.suspended) {
       this.accumulator += delta;
 
       // 60FPS固定ステップ更新
